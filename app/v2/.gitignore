@@ -1,0 +1,7 @@
+.env/
+__pycache__/
+build/
+*.spec
+.check/
+inspect.html
+review-*.png

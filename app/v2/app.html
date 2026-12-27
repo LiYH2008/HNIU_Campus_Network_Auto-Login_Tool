@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>HNIU 校园网客户端</title>
+<style>/*APP_CSS*/</style></head>
+<body>
+<div id="hniu-connect" lang="zh-CN" aria-label="HNIU 校园网客户端">
+
+<header class="hn-header">
+ <div class="hn-brand">
+  <svg class="hn-logo" viewBox="0 0 36 36" aria-hidden="true">
+   <defs><linearGradient id="hn-logo-grad" x1="0" x2=".9" y1="0" y2="1"><stop stop-color="#7f86ff"/><stop offset="1" stop-color="#5135db"/></linearGradient></defs>
+   <rect width="36" height="36" rx="11" fill="url(#hn-logo-grad)"/>
+   <path d="M9.5 24.5V12m17 12.5V12M10 19c4.5-3.8 11.5-3.8 16 0" stroke="white" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+   <path d="M14 22.2q4-3.4 8 0" fill="none" stroke="white" stroke-width="2.45" stroke-linecap="round"/><circle cx="18" cy="25.4" r="1.55" fill="white"/>
+  </svg>
+  <b>HNIU</b>校园网
+ </div>
+ <nav class="hn-nav" aria-label="主导航">
+  <button data-nav="home" aria-current="page">连接概览</button>
+  <button data-nav="detail">网络详情</button>
+  <button data-nav="settings">设置</button>
+ </nav>
+ <div class="hn-tools">
+  <button class="hn-icon" data-h="refresh" title="重新检测" aria-label="重新检测"><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2.4 2.5M20.4 4.4v5.1h-5.1M20 14a8 8 0 0 1-14 3l-2.4-2.5M3.6 19.6v-5.1h5.1"/></svg></button>
+  <button class="hn-icon" data-h="theme" aria-label="切换深浅色"><span data-h="moon"><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9.1 9.1 0 1 0 11.2 11.2Z"/></svg></span><span data-h="sun" hidden><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M2 12h2m16 0h2M12 20v2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></span></button>
+ </div>
+</header>
+<p class="hn-error notice" role="alert" data-h="warning" hidden></p>
+<section class="hn-page" data-page="home">
+ <div class="hn-hero">
+  <svg class="hn-art" viewBox="0 0 620 220" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+   <defs>
+    <linearGradient id="hn-sky" x2=".3" y2="1">
+     <stop stop-color="light-dark(#bcd4ff,#272c64)"/><stop offset=".55" stop-color="light-dark(#dedcff,#655a9f)"/><stop offset="1" stop-color="light-dark(#fff1df,#d08da0)"/>
+    </linearGradient>
+    <linearGradient id="hn-hill" x2=".15" y2="1"><stop stop-color="#8aa5f3"/><stop offset="1" stop-color="#b0bbff"/></linearGradient>
+    <linearGradient id="hn-shade" x2="0" y2="1"><stop stop-color="#7275ca"/><stop offset="1" stop-color="#aab5f2"/></linearGradient>
+    <linearGradient id="hn-light" x2=".1" y2="1"><stop stop-color="#fff4e7"/><stop offset="1" stop-color="#e0dbff"/></linearGradient>
+    <linearGradient id="hn-green" x2=".8" y2="1"><stop stop-color="#8b9aea"/><stop offset="1" stop-color="#5268bb"/></linearGradient>
+    <pattern id="hn-glass" width="16" height="15" patternUnits="userSpaceOnUse"><rect width="16" height="15" fill="#d1d7ff"/><rect width="13" height="10" x="1" y="1.8" fill="#8496d8"/><path d="M7 2v10" stroke="#b9bde8" stroke-width="1.1"/><path d="M1 2h13" stroke="#657bc6" stroke-width="2"/></pattern>
+    <pattern id="hn-facade" width="8" height="12" patternUnits="userSpaceOnUse"><rect width="8" height="12" fill="#7d8dd8"/><path d="M0 12V0h8" fill="none" stroke="#b1c7ff" stroke-width="1.2"/></pattern>
+    <g id="hn-pine"><path d="M-1 0L0-33 1.3 0" fill="#6263a6"/><path d="M0-44C-5-40-11-20-8-12S4-5 8-13C13-23 4-42 0-44" fill="url(#hn-green)"/><path d="M0-35v27M-4-21l4 7 4-10" fill="none" stroke="#5261af" stroke-width="1"/></g>
+    <g id="hn-tree"><path d="M-2 0v-25h4V0" fill="#5360a7"/><path d="M-12-10q-13-10-2-20 3-14 18-11 10 1 11 11 13 10 1 21-9 5-15 0-7 5-13-1" fill="url(#hn-green)"/><path d="M0-1v-30M-8-23l8 9 9-13" fill="none" stroke="#485aaa" stroke-width="1.7"/></g>
+    <g id="hn-wing">
+     <path fill="#8b91db" d="M0 95h134v85H0z"/>
+     <path fill="url(#hn-glass)" d="M7 100h124v78H7z"/>
+     <path d="M0 93h137v7H0zm0 32h135v4H0zm0 31h135v4H0z" fill="#f0e9ff"/>
+     <path d="M5 99v79m40-79v79m49-79v79m35-79v79" stroke="#ebe7ff" stroke-width="6"/>
+     <path d="M1 99h132m-132 30h131M1 160h132" stroke="#9585cf" stroke-width="2"/>
+    </g>
+    <path id="hn-bird" d="M0 0q5-1 8 4 2-5 9-6" fill="none" stroke="#646aaf" stroke-width="1.6" stroke-linecap="round"/>
+   </defs>
+   <path fill="url(#hn-sky)" d="M0 0h620v220H0z"/>
+   <circle cx="508" cy="62" r="50" fill="#fff6df" opacity=".22"/><circle cx="508" cy="62" r="34" fill="#fffaee" opacity=".96"/>
+   <g fill="white" opacity=".65">
+    <path d="M90 70q4-8 29-9 13-21 30-11 30-43 57-1 17-8 28 7 28-1 31 9z"/>
+    <path d="M448 85q7-7 24-6 5-11 17-7 9-19 30-14 12-21 30-16t26 20q14-3 19 9t26 10v2z"/>
+    <path d="M255 33q4-3 16-5 14-16 27-3 21 1 23 5z"/>
+   </g>
+   <use href="#hn-bird" transform="translate(259 52) rotate(-12)"/><use href="#hn-bird" transform="translate(236 63) scale(.66)"/><use href="#hn-bird" transform="translate(280 70) scale(.52)"/>
+   <path d="M0 131C120 105 123 78 194 99S286 81 362 106 473 115 527 99Q581 66 620 82V220H0" fill="#b6bef7"/>
+   <path d="M0 161Q59 115 123 123T277 115Q324 85 424 142t196-42v120H0" fill="url(#hn-hill)"/>
+   <g opacity=".73" fill="#8896da"><path d="M115 173v-42h17v-9h9v9h20v42m309 0v-64h25v-6h11v6h20v64m32-2v-67h20v67"/><path d="M133 134v31m8-31v31m-16-31v31m445-54v58" stroke="#aab7ed" stroke-width="3"/></g>
+   <use href="#hn-wing" transform="translate(159 38) scale(1 .8)"/><use href="#hn-wing" transform="translate(440 38) scale(.88 .8)"/>
+   <path d="M293 95l-21 9v75h26m135-88 17 15v73h-20" fill="#8285ce"/>
+   <path fill="url(#hn-light)" d="M277 87h165v96H277z"/>
+   <path fill="url(#hn-facade)" d="M284 93h150v83H284z"/>
+   <path d="M279 99h161m-161 39h161M279 157h161" stroke="#e5dcf6" stroke-width="4"/>
+   <path d="M286 94v82m13-82v82m13-82v82m96-82v82m13-82v82m12-82v82" stroke="#fff0e1" stroke-width="5"/>
+   <path d="M271 86h177v6H271z" fill="#ffefe5"/>
+   <path d="M286 85h145l-7-6H294z" fill="#8d85c9"/>
+   <path d="M315 70l-9 15v90h13m79-105 10 13v96h-11" fill="#a39bd5"/>
+   <path fill="url(#hn-light)" d="M316 69h82v107h-82z"/>
+   <path d="M326 68V47h61v21" fill="#fae8df"/>
+   <path d="M321 48h71l-11-5h-49zM340 42l16-9 18 9" fill="#8783c8"/>
+   <path d="M356 34V12" stroke="#666bb0" stroke-width="1.7"/><path d="M357 12q7-4 15 1t12 0v10q-5 5-13 0t-14-1z" fill="#ff8190"/>
+   <path d="M313 67h88v6h-88z" fill="#fff3e8"/>
+   <path fill="url(#hn-shade)" d="M321 76h72v94h-72z"/>
+   <circle cx="356" cy="58" r="9" fill="#777bc1"/><circle cx="356" cy="58" r="7.6" fill="#fffaf4"/><path d="M356 53v5l4 2" stroke="#676bb7" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+   <path d="M326 80v86m12-86v86m13-86v86m12-86v86m13-86v86m12-86v86" stroke="#ffefde" stroke-width="6"/>
+   <path d="M307 137h100v9H307z" fill="#c8bfe9"/><path d="M304 134h106v5H304z" fill="#fff4e5"/>
+   <path d="M312 148h90v30h-90z" fill="#6767b2"/><path d="M320 146v33m13-33v33m15-33v33m17-33v33m14-33v33m14-33v33" stroke="#ede5f6" stroke-width="6"/>
+   <path d="M306 177h102l16 13H290z" fill="#c0c4ed"/><path d="M304 179h107m-111 4h114m-118 4h123" stroke="#f5ecfa" stroke-width="2"/>
+   <path d="M0 168q115 33 235 13t80 5l-79 34H0m405-41q78-17 215-5v46H469z" fill="#8497df"/>
+   <path d="M0 191h620v29H0z" fill="#adbdf6"/>
+   <path d="M312 188h91l89 32H215z" fill="#e4e0fe"/><path d="M305 189l-115 31h-9l116-31m111 0 100 31h12l-105-31" fill="#f5eafa"/>
+   <g><use href="#hn-pine" x="178" y="186"/><use href="#hn-pine" x="197" y="184"/><use href="#hn-pine" x="219" y="184"/><use href="#hn-pine" x="240" y="184"/><use href="#hn-pine" x="261" y="184"/><use href="#hn-pine" x="280" y="184"/><use href="#hn-pine" x="433" y="184"/><use href="#hn-pine" x="454" y="184"/><use href="#hn-pine" x="474" y="184"/><use href="#hn-pine" x="495" y="184"/><use href="#hn-pine" x="516" y="184"/></g>
+   <g><use href="#hn-tree" transform="translate(538 190) scale(1.65)"/><use href="#hn-tree" transform="translate(580 196) scale(2.45)"/><use href="#hn-tree" transform="translate(610 197) scale(1.9)"/><use href="#hn-tree" transform="translate(155 194) scale(1.7)"/><use href="#hn-tree" transform="translate(114 194) scale(2.2)"/></g>
+   <path d="M0 189Q24 157 62 182 115 161 162 188q32-11 54 6l-86 26H0m480-28q12-15 30-7 11-16 34-1 14-27 47-7 17-16 29-13v56h-44z" fill="#7584d3"/>
+   <path d="M0 198q77-31 190 22H0m488 0q6-8 29-9 8-15 27-8 21-9 30-2 9-14 34-4l12-3v26" fill="#5f6bc1"/>
+  </svg>
+  <div class="hn-intro">
+   <div class="hn-title"><span class="hn-dot"></span><h1 data-h="title" aria-live="polite">正在检测校园网</h1></div>
+   <div class="hn-caption"><span data-h="caption"></span><span data-h="uid"></span></div>
+   <div class="hn-actions">
+    <button class="hn-ghost" data-h="logout" hidden><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10m-6-6a9 9 0 1 0 12 0"/></svg>注销下线</button>
+    <button class="hn-primary" data-h="retry" hidden>重新检测</button>
+    <span class="hn-muted" data-h="note"></span>
+   </div>
+  </div>
+ </div>
+ <div class="hn-split">
+  <div class="hn-panel hn-net" data-h="speeds" hidden>
+   <div class="hn-line"><h2>实时网速</h2><span class="hn-muted">本机网卡</span></div>
+   <div class="hn-stats">
+    <article><span><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-6-6 6 6 6-6"/></svg>下载</span><div><b data-h="down">—</b><small>MB/s</small></div></article>
+    <article><span><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4m-6 6 6-6 6 6"/></svg>上传</span><div><b data-h="up">—</b><small>MB/s</small></div></article>
+   </div>
+   <svg class="hn-graph" viewBox="0 0 420 90" preserveAspectRatio="none" role="img" aria-label="最近一分钟网卡速度，实线为下载，虚线为上传">
+    <defs><linearGradient id="hn-area" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".21"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+    <path d="M0 12h420M0 49h420M0 87h420" fill="none" stroke="var(--edge)" stroke-dasharray="4 4"/>
+    <path data-h="area" fill="url(#hn-area)"/>
+    <path data-h="downline" stroke="var(--accent)" fill="none" stroke-width="2.35" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path data-h="upline" stroke="var(--swatch)" fill="none" stroke-width="2.1" stroke-dasharray="4 3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+   </svg>
+   <div class="hn-line hn-axis"><span>60 秒前</span><span>30 秒前</span><span>现在</span></div>
+  </div>
+  <div class="hn-panel" data-h="auth" hidden>
+   <div class="hn-line"><h2>账号登录</h2><select data-h="picker" aria-label="切换登录账号" hidden></select></div>
+   <div class="hn-form">
+    <div class="hn-stack">
+     <label class="hn-field">学号或工号<input data-h="user" type="text" maxlength="100" placeholder="请输入学号或工号" autocomplete="off" spellcheck="false"></label>
+     <label class="hn-field">密码<input data-h="password" type="password" maxlength="256" placeholder="请输入校园网密码" autocomplete="off"></label>
+    </div>
+    <label class="hn-field">运营商<select data-h="provider"><option>校园网</option><option>中国联通</option><option>中国电信</option><option>中国移动</option></select></label>
+    <div class="hn-line hn-loginopts"><label class="hn-rowlabel"><input type="checkbox" data-h="rememberLogin">记住账号和密码</label><label class="hn-rowlabel"><input type="checkbox" data-h="autoLogin">启动时自动登录</label><label class="hn-rowlabel"><input type="checkbox" data-h="showPass">显示密码</label></div>
+    <p class="hn-error" data-h="formerr" role="alert" hidden>请核对学号、密码和运营商后再试。</p>
+    <button class="hn-primary" data-h="login">登录校园网</button>
+   </div>
+  </div>
+  <div class="hn-panel hn-block">
+   <div class="hn-line"><h2 data-h="factsTitle">本次连接</h2><button class="hn-inline" data-link="detail">查看详情<svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+   <dl class="hn-facts" data-h="facts" hidden>
+    <div><dt><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg>已连接</dt><dd data-h="time">—</dd></div>
+    <div><dt><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l-4-4m4 4 4-4m6 4V4l-4 4m4-4 4 4"/></svg>已用流量</dt><dd data-h="traffic">—</dd></div>
+    <div><dt><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h5l3-9 4 16 3-9 2 2h3"/></svg>百度连接耗时</dt><dd data-h="latency">—</dd></div>
+    <div><dt><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c3-1 5-2 8-4 3 2 5 3 8 4v6q0 6-8 10-8-4-8-10zM8.5 12l2.5 2.5 4.5-5"/></svg>自动重连</dt><dd><button class="hn-inline" data-link="settings"><span data-h="guard">—</span><svg class="hn-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></dd></div>
+   </dl>
+   <dl class="hn-facts" data-h="check" hidden>
+    <div><dt>本机网络</dt><dd data-h="nic"></dd></div>
+    <div><dt>认证网关</dt><dd data-h="gateway"></dd></div>
+    <div><dt>校园网认证</dt><dd data-h="pass"></dd></div>
+    <div><dt>外网检测</dt><dd data-h="wan"></dd></div>
+   </dl>
+   <p class="hn-tip" data-h="help" hidden></p>
+   <button class="hn-inline" data-h="diagnose">一键网络诊断 <span aria-hidden="true">→</span></button>
+  </div>
+ </div>
+</section>
+<section class="hn-page" data-page="detail" hidden>
+ <div class="hn-line"><h1 class="hn-heading">网络详情</h1><span class="hn-muted" data-h="updated"></span></div>
+ <div class="hn-split">
+  <div class="hn-panel">
+   <h2>本次会话</h2>
+   <dl class="hn-facts">
+    <div><dt>认证账号</dt><dd data-h="account"></dd></div>
+    <div><dt>运营商</dt><dd data-h="isp"></dd></div>
+    <div><dt>在线时长</dt><dd data-h="duration"></dd></div>
+    <div><dt>下载流量</dt><dd data-h="rx"></dd></div>
+    <div><dt>上传流量</dt><dd data-h="tx"></dd></div>
+   </dl>
+  </div>
+  <div class="hn-panel">
+   <h2>连接检查</h2>
+   <dl class="hn-facts">
+    <div><dt>本机网络</dt><dd data-h="detailnic"></dd></div>
+    <div><dt>认证网关</dt><dd data-h="detailgateway"></dd></div>
+    <div><dt>校园网认证</dt><dd data-h="detailpass"></dd></div>
+    <div><dt>外网检测</dt><dd data-h="detailwan"></dd></div>
+    <div><dt>自动重连</dt><dd data-h="autoState"></dd></div>
+   </dl>
+  </div>
+ </div>
+ <div class="hn-panel" data-h="report" hidden>
+  <div class="hn-line"><h2>诊断结果</h2><button class="hn-inline" data-h="again">重新诊断</button></div>
+  <dl class="hn-facts" data-h="checks"></dl>
+ </div>
+ <details class="hn-panel"><summary>高级信息</summary>
+  <div class="hn-line"><span class="hn-muted">账号和地址默认隐藏部分字符</span><button class="hn-inline" data-h="privacy">显示完整信息</button></div>
+  <dl class="hn-facts">
+   <div><dt>当前网卡</dt><dd data-h="adapter"></dd></div>
+   <div><dt>内网 IPv4</dt><dd data-h="ip"></dd></div>
+   <div><dt>出口 IPv4</dt><dd data-h="external"></dd></div>
+   <div><dt>IPv6</dt><dd data-h="v6"></dd></div>
+   <div><dt>设备 MAC</dt><dd data-h="mac"></dd></div>
+   <div><dt>认证服务器</dt><dd>10.253.0.1</dd></div>
+   <div><dt>接入 VLAN</dt><dd data-h="vlan"></dd></div>
+   <div><dt>子 VLAN / 端口 VLAN</dt><dd data-h="vlans"></dd></div>
+   <div><dt>接入端口 / 网关组</dt><dd data-h="port"></dd></div>
+   <div><dt>账户余额</dt><dd data-h="balance"></dd></div>
+   <div><dt>IPv6 下行 / 上行</dt><dd data-h="flow6"></dd></div>
+   <div><dt>累计流量 / 上限</dt><dd data-h="total"></dd></div>
+   <div><dt>在线设备上限</dt><dd data-h="devices"></dd></div>
+  </dl>
+ </details>
+ <div class="hn-commit"><span class="hn-muted" data-h="finding"></span><button class="hn-quiet" data-h="diagnoseDetail">一键网络诊断</button><button class="hn-quiet" data-link="home">返回概览</button></div>
+</section>
+<section class="hn-page" data-page="settings" hidden>
+ <div class="hn-line"><h1 class="hn-heading">设置</h1><span class="hn-muted">HNIU 校园网　v2.0</span></div>
+ <div class="hn-split">
+  <div class="hn-panel">
+   <h2>账号与启动</h2>
+   <label class="hn-setting"><span>默认账号<small>用于自动登录与重连</small></span><select data-h="active"></select></label>
+   <label class="hn-setting"><span>记住账号和密码<small>在此 Windows 账户下加密保存</small></span><input data-h="remember" type="checkbox" role="switch"></label>
+   <label class="hn-setting"><span>启动时自动登录<small>仅在确认未认证后登录</small></span><input data-h="auto" type="checkbox" role="switch"></label>
+   <label class="hn-setting"><span>开机启动<small data-h="bootNote">登录 Windows 后打开客户端</small></span><input data-h="boot" type="checkbox" role="switch"></label>
+  </div>
+  <div class="hn-panel">
+   <h2>断线与后台</h2>
+   <label class="hn-setting"><span>界面缩放<small>自动适应屏幕可用空间</small></span><select data-h="scale"><option value="auto">跟随系统</option><option value="1.0">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+   <label class="hn-setting"><span>自动重连<small data-h="guardHint">主动注销后暂停</small></span><select data-h="interval"><option value="0">关闭</option><option value="1">每 1 分钟</option><option value="5">每 5 分钟</option><option value="10">每 10 分钟</option></select></label>
+   <label class="hn-setting"><span>关闭时最小化到托盘<small>在托盘菜单中可彻底退出</small></span><input data-h="tray" type="checkbox" role="switch"></label>
+   <label class="hn-setting"><span>后台节能<small>隐藏窗口时暂停图表刷新</small></span><input data-h="eco" type="checkbox" role="switch"></label>
+  </div>
+ </div>
+ <div class="hn-panel hn-line manage"><div><h2>已保存账号</h2><p class="hn-tip" data-h="accountsNote"></p></div>
+ <div class="hn-tools"><button data-h="remove" class="hn-inline">移除所选账号</button><button class="hn-quiet" data-h="addAccount">添加账号</button></div></div>
+ <div class="hn-commit savebar"><span class="hn-muted" data-h="saveStatus" aria-live="polite"></span><button data-h="cancel" class="hn-quiet">取消</button><button data-h="save" class="hn-primary">保存设置</button></div>
+</section>
+<footer class="hn-footer">
+ <span>作者 LiYH　·　请遵守校园网络使用规范</span>
+ <span class="hn-flash" data-h="flash" role="status"></span>
+ <span data-h="last"></span>
+</footer>
+<dialog data-h="confirm"><h2 data-h="question"></h2><p class="hn-tip" data-h="explain"></p>
+ <div class="hn-actions"><button class="hn-quiet" data-h="no" autofocus>取消</button><button class="hn-primary" data-h="yes">确定</button></div></dialog>
+</div>
+<script>/*APP_JS*/</script></body></html>
+

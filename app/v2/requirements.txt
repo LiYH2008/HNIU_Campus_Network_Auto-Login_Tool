@@ -1,0 +1,4 @@
+pythonnet==3.2.1
+psutil==7.2.2
+pyinstaller==6.22.3
+pillow==13.0.0
