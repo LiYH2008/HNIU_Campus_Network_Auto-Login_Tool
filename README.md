@@ -1,44 +1,21 @@
-﻿# HNIU 校园网自动登录工具
+# HNIU 校园网客户端 v1 · 社区维护分支
 
-面向湖南信息职业技术学院（HNIU / 湘信职院）校园网的 Windows 自动登录小工具。双击即可自动完成校园网认证页面的登录流程，省去每次连网后手动打开浏览器、输入账号密码的步骤。
+**v1 已停止官方维护，仍接受 Issue 和针对本分支的 Pull Request。** Windows 10 / 11 x64 用户请优先使用 [主线版本](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/tree/main)。
 
-## 系统要求
+[下载历史版本 v1.3](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v1.3) · [提交 Issue](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues/new)
 
-- Windows 7 / 8 / 8.1 / 10 / 11（64 位）
-- 已连接到校园网（HNIU）Wi-Fi 或有线网络
+## 旧设备与社区贡献
 
-## 使用教程
+若设备达不到 Windows 10 / 11 x64 的要求，可以 Fork 本仓库并保留 v1 分支，自行适配旧系统或其他架构。历史安装包为 x64，不能保证在旧系统或 32 位设备上运行。
 
-1. 打开本仓库的 **Releases** 页面，找到最新版本 **v1.3**。
-2. 在 Assets 中下载 `HNIU校园网认证客户端 By LiYH v1.3.exe`。
-3. 把下载好的 exe 文件**复制到桌面**（或任意你方便找到的位置）。
-4. 双击 exe 即可直接运行，无需安装、无需配置。
-5. 程序会自动完成校园网认证；登录成功后即可正常访问外网。
+本分支基于 v1.3 标签，补入本地保存的 Python/Tkinter 客户端和图标。未获取到地址时的固定 IP 和 MAC 已替换为“未获取”。历史发布附件未改动，源码未与历史 EXE 做逐字节构建比对。
 
-> 提示：第一次运行时 Windows SmartScreen 可能会提示“未知发布者”，选择“仍要运行”即可。
+1. Fork 时取消仅复制默认分支的选项，切换到 v1 并建立自己的修复分支。
+2. 使用与目标系统兼容且包含 Tkinter 的 Python。在 app 目录运行 `python hniu_client.py`。如需打包，安装兼容的 PyInstaller 后执行以下命令。
+3. 提交 PR 时将目标分支设为 **v1**，说明系统版本、架构、构建环境和测试结果。提交 Issue 时请在标题加上 [v1]，并隐去账号、密码、IP 和 MAC。
 
-## 常见排障
+```powershell
+python -m PyInstaller --onefile --windowed --icon app.ico --add-data "app.ico;." --name HNIU-v1 hniu_client.py
+```
 
-### 登录超时
-
-如果程序运行后一直卡在“登录中”或提示登录超时：
-
-- 请确认电脑**只连接到了校园网这一个外部网络**。
-- 关闭其他可能抢占出口的网络，例如：手机热点、其他 Wi-Fi、VPN、代理软件（Clash / v2ray / 系统代理等）。
-- 断开后重新连一次校园网，再双击运行 exe。
-
-### 其他问题
-
-- 确认当前网络环境确实是湘信职院校园网（HNIU），其他运营商或家庭网络下本工具不适用。
-- 如果杀毒软件拦截，请将 exe 加入信任列表后重试。
-- 如仍无法登录，可手动在浏览器打开校园网认证页，确认账号密码本身是否可用。
-
-## 许可
-
-本仓库以 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** 协议发布。
-
-- **署名 BY**：必须给出适当署名，提供指向本许可的链接，并标明是否对原始内容做了修改。
-- **非商业性使用 NC**：不得将本材料用于商业目的。
-- **相同方式共享 SA**：基于本材料再创作时，必须以与本协议相同的许可分发。
-
-完整法律文本见 [`LICENSE`](./LICENSE) 或访问 https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans 。
+仅供湖南信息职业技术学院校园网使用。请遵守校园网络使用规范。作者 LiYH。遵循 [CC BY-NC-SA 4.0](LICENSE)。
