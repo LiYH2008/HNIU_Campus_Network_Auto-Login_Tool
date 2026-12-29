@@ -1,5 +1,6 @@
 """单线程会话状态机。线程只返回结果，过期的任务不能再写状态。"""
 import queue
+import math
 import threading
 import time
 
@@ -31,6 +32,7 @@ class Controller:
         self.message = self.last_check = self.last_success = ""
         self.paused = ""
         self.visible = True
+        self.meter_visible = False
         self.page = "home"
         self.startup = store.prefs["auto"]
         self.next_check = self.next_sample = self.next_ext = self.next_signature = 0
@@ -42,6 +44,32 @@ class Controller:
         self.closing = False
         self.diagnosing = False
         self.confirm_after = 0
+        self.failures = self.countdown = 0
+        self.auto_attempt = False
+        self.probe_reason = ""
+
+    def reset_retry(self):
+        self.failures = self.countdown = 0
+        self.auto_attempt = False
+        self.next_guard = self.now() + self.interval
+
+    def retry_later(self):
+        # 复用守护时钟，任何时刻最多只有一个待执行的重连。
+        delays = (5, 10, 20, 40, 80)
+        self.failures = min(self.failures + 1, len(delays) + 1)
+        delay = delays[self.failures-1] if self.failures <= len(delays) else self.interval
+        self.next_guard = self.now() + min(self.interval, delay)
+
+    def remaining(self):
+        if not self.failures or self.paused or not self.interval or self.job:
+            return 0
+        return max(0, math.ceil(self.next_guard - self.now()))
+
+    def verify_failure(self, is_login):
+        retry = is_login and self.auto_attempt and self.interval and self.store.active
+        self.paused = "" if retry else ("timeout" if is_login else "logout")
+        self.message = "请求未完成，正在向网关核实结果。"
+        self.probe("recover" if retry else "verify")
 
     @property
     def interval(self):
@@ -50,6 +78,22 @@ class Controller:
     @property
     def eco(self):
         return not self.visible and self.store.prefs["eco"]
+
+    @property
+    def monitoring(self):
+        return self.meter_visible or not self.eco
+
+    def meter(self, visible):
+        if visible == self.meter_visible:
+            return
+        self.meter_visible = visible
+        if visible:
+            self.next_sample = 0
+            if self.eco:
+                self.next_check = self.next_signature = 0
+        elif self.eco:
+            self.previous = None
+            self.history.clear()
 
     def post(self, work, callback):
         self.launch(work, lambda result, error: self.events.put((callback, result, error)))
@@ -86,12 +130,10 @@ class Controller:
         kind = self.job
         self.invalidate()
         if kind in ("login","logout"):
-            self.paused = "timeout"
-            self.message = "操作超时，正在重新核对认证状态。"
             self.state = "unknown"
-            self.probe("verify")
+            self.verify_failure(kind == "login")
         else:
-            self.on_probe({}, TimeoutError(), "timeout")
+            self.on_probe({}, TimeoutError(), self.probe_reason)
 
     def reset_link(self):
         self.link += 1
@@ -103,6 +145,7 @@ class Controller:
     def probe(self, reason="manual", login=None):
         if self.job:
             return
+        self.probe_reason = reason
         if reason == "diagnose":
             self.page = "detail"
             self.diagnosing = True
@@ -119,13 +162,15 @@ class Controller:
         if not card or old != card or status != self.state:
             self.reset_link()
             self.session = {}
-        self.next_check = now + (120 if self.eco else 30)
+        self.next_check = now + (30 if self.monitoring else 120)
         if not card or status not in ("online", "offline"):
             self.state = "unknown"
             self.message = "未收到认证网关响应，已暂停提交账号。请检查校园网后重新检测。"
             if self.last_success:
                 self.message += " 上次成功检测 " + self.last_success
-            if self.next_guard <= now:
+            if reason == "recover" or (reason == "guard" and self.failures):
+                self.retry_later()
+            elif self.next_guard <= now and not self.failures:
                 self.next_guard = now + self.interval
             self.publish()
             return
@@ -135,18 +180,20 @@ class Controller:
         if reason != "diagnose" or status == "online":
             self.startup = False
         if status == "online":
+            if self.failures or reason == "recover":
+                self.reset_retry()
             current = network.session(self.info["response"], self.session)
             if self.session and current["user"] != self.session["user"]:
                 self.reset_link()
             self.session = current
             if self.paused == "logout":
                 self.message = "网关仍显示在线，自动重连已暂停。可再次注销。"
-            elif self.paused in ("timeout", "storage"):
+            elif self.paused == "storage":
                 self.message = "已重新确认在线，自动重连暂停。"
             else:
                 self.message = "已检测到在线会话，无需重复登录。" if login else ""
                 self.paused = ""
-            if not self.eco and (reason in ("diagnose", "manual") or now >= self.next_ext):
+            if self.monitoring and (reason in ("diagnose", "manual") or now >= self.next_ext):
                 self.check_external()
         else:
             if self.paused == "logout":
@@ -159,9 +206,12 @@ class Controller:
                 self.message = "当前未登录，自动重试已暂停，请手动登录。"
             else:
                 self.message = ""
-            if automatic and not self.paused and not login and reason != "diagnose" and self.store.active:
+            if reason == "recover":
+                self.retry_later()
+            elif automatic and not self.paused and not login and reason != "diagnose" and self.store.active:
                 login = self.store.credential()
             if login:
+                self.auto_attempt = reason != "prelogin"
                 self.begin_login(login)
                 return
         self.publish()
@@ -176,6 +226,7 @@ class Controller:
         if self.job in ("login","logout") or self.state == "online":
             return
         login = self.store.credential(draft)
+        self.reset_retry()
         self.invalidate()
         self.startup = False
         self.diagnosing = False
@@ -184,6 +235,7 @@ class Controller:
     def logout(self):
         if self.job in ("login","logout") or self.state != "online":
             return
+        self.reset_retry()
         self.invalidate()
         self.startup = False
         self.paused = "logout"
@@ -197,6 +249,8 @@ class Controller:
 
     def auth_returned(self, login, result, error):
         if error or not result or result.get("result") not in (1,"1","ok"):
+            if isinstance(error, (portal.Unsupported, portal.Rejected)):
+                self.reset_retry()
             if login and isinstance(error, portal.Unsupported):
                 self.state = "offline"
                 self.paused = "unsupported"
@@ -209,10 +263,9 @@ class Controller:
                 self.message = "认证未通过，请检查账号、密码和运营商。自动重试已暂停。"
                 self.publish()
                 return
-            self.message = "请求未完成，正在向网关核实结果。"
-            self.paused = "timeout" if login else "logout"
-            self.probe("verify")
+            self.verify_failure(login is not None)
             return
+        self.reset_retry()
         self.reset_link()
         self.info["response"] = {}
         self.session = {}
@@ -229,7 +282,7 @@ class Controller:
                 self.paused = "storage"
                 self.configuration("warning")
             self.next_guard = self.now() + self.interval
-            if not self.eco:
+            if self.monitoring:
                 self.check_external()
         else:
             self.paused = "logout"
@@ -238,11 +291,11 @@ class Controller:
         self.publish()
 
     def check_external(self):
-        if self.testing_link or self.state != "online" or self.eco:
+        if self.testing_link or self.state != "online" or not self.monitoring:
             return
         card, seq = self.info["selected"], self.link
         self.testing_link = True
-        self.next_ext = self.now()+15
+        self.next_ext = self.now() + (45 if self.eco else 15)
         def done(ms, err):
             if seq != self.link:
                 return
@@ -261,8 +314,10 @@ class Controller:
             if seq != self.link:
                 return
             self.sampling = False
-            if err or not values or self.eco:
+            if err or not values or not self.monitoring:
                 self.previous = None
+                self.history.clear()
+                self.send("samples", [])
                 return
             now = self.now()
             previous = self.previous
@@ -283,7 +338,7 @@ class Controller:
         return [[round(self.now()-t, 2), round(r), round(s)] for t,r,s in self.history]
 
     def inspect_link(self):
-        self.next_signature = self.now() + (15 if self.eco else 4)
+        self.next_signature = self.now() + (4 if self.monitoring else 15)
         if self.inspecting:
             return
         self.inspecting = True
@@ -294,6 +349,7 @@ class Controller:
             changed = self.signature is not None and self.signature != sig
             self.signature = sig
             if changed:
+                self.reset_retry()
                 self.invalidate()
                 self.reset_link()
                 self.session, self.info = {}, {}
@@ -320,10 +376,13 @@ class Controller:
             elif self.interval and self.store.active and not self.paused and now >= self.next_guard:
                 self.next_guard = now + self.interval
                 self.probe("guard")
-            elif now >= self.next_check and (not self.eco or self.startup):
+            elif now >= self.next_check and (self.monitoring or self.startup) and (
+                    not self.failures or self.next_guard-now > 8):
                 self.probe("periodic")
-        if self.state == "online" and not self.eco:
-            if now >= self.next_sample and self.page == "home":
+        if self.countdown != self.remaining():
+            self.publish()
+        if self.state == "online" and self.monitoring:
+            if now >= self.next_sample and (self.page == "home" or self.meter_visible):
                 self.sample()
             if now >= self.next_ext:
                 self.check_external()
@@ -335,7 +394,7 @@ class Controller:
         if show:
             self.publish()
             self.next_check = self.next_signature = 0
-        elif self.eco:
+        elif not self.monitoring:
             self.previous = None
             self.history.clear()
 
@@ -344,7 +403,8 @@ class Controller:
 
     def publish(self):
         card = self.info.get("selected") or {}
-        self.send("status", dict(state=self.state, busy=self.job, paused=self.paused,
+        self.countdown = self.remaining()
+        self.send("status", dict(state=self.state, busy=self.job, paused=self.paused, retry=self.countdown,
                   note=self.message, card=card, count=len(self.info.get("cards", [])),
                   session=self.session, updated=self.last_check, latency=self.latency,
                   pending=self.testing_link, samples=self.samples(), diagnostics=self.diagnosing,
@@ -374,14 +434,17 @@ class Controller:
             elif name in ("save", "remove"):
                 if self.job in ("login","logout"):
                     raise ValueError("请等待认证操作结束。")
+                prior = (self.store.active, self.interval, self.store.prefs["auto"])
                 if name == "save":
                     self.store.settings(data)
                 else:
                     self.store.remove(data)
-                recheck = bool(self.job)
-                self.invalidate()
-                self.startup = False
-                self.next_guard = self.now()+self.interval
+                changed = prior != (self.store.active, self.interval, self.store.prefs["auto"])
+                recheck = changed and bool(self.job)
+                if changed:
+                    self.invalidate()
+                    self.startup = False
+                    self.reset_retry()
                 self.configuration(name)
                 self.publish()
                 if recheck:

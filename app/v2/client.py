@@ -14,12 +14,13 @@ from profiles import Profiles
 ROOT = Path(__file__).resolve().parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "HNIUClient" / "v2"
 TEST = "--self-test" in sys.argv
-TITLE = "HNIU 校园网认证客户端  v2.0"
+TITLE = "HNIU 校园网认证客户端  v2.0.3"
 REPORT = Path(tempfile.gettempdir()) / "HNIU-v2-selftest.json"
 
 
-def document(test=False):
+def document(test=False, dark=False):
     html = (ROOT/"app.html").read_text(encoding="utf-8")
+    html = html.replace('lang="zh-CN"><head>', 'lang="zh-CN" data-skin="'+('dark' if dark else 'light')+'"><head>')
     js = (ROOT/"app.js").read_text(encoding="utf-8")
     if test:
         from smoke import SCRIPT
@@ -46,7 +47,7 @@ def host():
     from System.Windows.Forms import (Application, Form, DockStyle, Timer, NotifyIcon,
         FormWindowState, CloseReason, MouseButtons,
         FormStartPosition, Screen, MessageBox, AutoScaleMode)
-    from Hniu import TrayMenu
+    from Hniu import TrayMenu, FloatingBall
     from Microsoft.Web.WebView2.WinForms import WebView2, CoreWebView2CreationProperties
 
     Application.EnableVisualStyles()
@@ -67,7 +68,9 @@ def host():
     form = Form()
     form.AutoScaleMode = getattr(AutoScaleMode, "None")
     form.Text = TITLE
-    form.BackColor = Color.FromArgb(246,248,253)
+    def surface_color(dark):
+        return Color.FromArgb(13,19,33) if dark else Color.FromArgb(244,246,253)
+    form.BackColor = surface_color(TrayMenu.ResolveDark(store.prefs["theme"]))
     form.StartPosition = FormStartPosition.CenterScreen
     form.Icon = Icon(str(ROOT/"icons"/"app.ico"))
     area = Screen.PrimaryScreen.WorkingArea
@@ -80,6 +83,7 @@ def host():
         form.Opacity = 0
         form.ShowInTaskbar = False
     web = WebView2()
+    web.DefaultBackgroundColor = form.BackColor
     props = CoreWebView2CreationProperties()
     props.UserDataFolder = str(base/"WebView2")
     props.IsInPrivateModeEnabled = Boolean(True)
@@ -90,10 +94,63 @@ def host():
     tray = NotifyIcon()
     icons = {k:Icon(str(ROOT/"icons"/(k+".ico"))) for k in ("idle","ok","warn","busy")}
     menu = TrayMenu(str(ROOT/"icons"))
+    ball = FloatingBall()
+    ball.ContextMenuStrip = menu
+    position = store.prefs["ball_position"]
+    ball.Place(*(position or (0,0)), bool(position))
     timer = Timer()
     timer.Interval = 160
     state = dict(ready=False, closing=False, passed=False, start=time.monotonic(), zoom=None,
-                 tray=None, hidden=False, test_tray=False, error=False)
+                 tray=None, hidden=False, test_tray=False, error=False,
+                 ball_tone="busy",ball_text="检测中",meter_checks=[],dark=None,next_theme=0,theme_checks=[])
+
+    def sync_theme():
+        dark = TrayMenu.ResolveDark(store.prefs["theme"])
+        state["next_theme"] = time.monotonic()+3
+        if state["dark"] == dark:
+            return False
+        state["dark"] = dark
+        form.BackColor = web.DefaultBackgroundColor = surface_color(dark)
+        ball.SetDark(dark)
+        menu.SetTheme("dark" if dark else "light")
+        # 支持深色标题栏的 Windows 版本使用 20，较早版本使用 19。
+        flag = ctypes.c_int(int(dark))
+        hwnd = ctypes.c_void_p(form.Handle.ToInt64())
+        for key in (20,19):
+            if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd,key,ctypes.byref(flag),4)==0:
+                break
+        return True
+
+    def reading(samples):
+        if not model.meter_visible:
+            return
+        down,up = (-1,-1)
+        if model.state=="online" and samples and samples[-1][0] < 5:
+            down,up = samples[-1][1:]
+        ball.SetReading(state["ball_tone"],state["ball_text"],float(down),float(up))
+
+    def show_meter(visible, transparency):
+        ball.SetTransparency(int(transparency))
+        model.meter(visible)
+        ball_item.Text = "关闭悬浮球" if visible else "开启悬浮球"
+        if visible:
+            reading(model.samples())
+            if not TEST and not ball.Visible:
+                ball.Show()
+        else:
+            ball.Hide()
+
+    def persist_meter(**changes):
+        try:
+            store.commit(store.accounts,store.active,dict(store.prefs,**changes))
+        except OSError:
+            send("error","无法保存悬浮球设置，请检查配置目录权限。")
+
+    def toggle_meter(*args):
+        visible = not model.meter_visible
+        persist_meter(floating=visible)
+        show_meter(visible,store.prefs["transparency"])
+        send("meterToggle",visible)
 
     def zoom():
         if not state["ready"] or form.WindowState == FormWindowState.Minimized:
@@ -111,6 +168,7 @@ def host():
 
     def indicator(data):
         online = data["state"] == "online"
+        retry = data["retry"]
         working = data["busy"] in ("login","logout")
         if working or data["state"] == "checking":
             key,label = "busy",{"login":"正在登录","logout":"正在注销"}.get(data["busy"],"检测中")
@@ -125,6 +183,13 @@ def host():
             key,label = "warn","认证失败"
         else:
             key,label = "idle","已注销" if data["paused"] == "logout" else "未登录"
+        if retry:
+            key,label = "warn","网关无响应" if data["state"] == "unknown" else "重连失败"
+        state["ball_tone"] = key
+        state["ball_text"] = ("已连接" if key=="ok" else "外网异常" if online and key=="warn"
+                              else "待重连" if retry and data["state"]=="offline" else
+                              "无响应" if label=="网关无响应" else label)
+        reading(data["samples"])
         if key != state["tray"]:
             tray.Icon = icons[key]
             state["tray"] = key
@@ -137,6 +202,9 @@ def host():
         interval = store.prefs["interval"]
         hint = ("重连已关闭" if not interval else "重连已暂停" if data["paused"]
                 else f"重连间隔 {interval} 分钟")
+        if retry:
+            hint = f"{retry} 秒后重试"
+            tray.Text = f"HNIU 校园网 · {label} · {hint}"
         menu.UpdateStatus(key, summary, hint)
         login_item.Text = "登录默认账号" if store.active else "登录校园网"
         login_item.Enabled = not online and not working
@@ -148,9 +216,14 @@ def host():
         if name == "status":
             indicator(data)
         if name == "configuration":
-            menu.SetTheme(data["prefs"]["theme"])
+            sync_theme()
+            data["dark"] = state["dark"]
+            if data["source"] != "theme":
+                show_meter(data["prefs"]["floating"],data["prefs"]["transparency"])
             zoom()
-        if name != "samples" or model.visible:
+        if name == "samples":
+            reading(data)
+        if name != "samples" or (model.visible and model.page=="home"):
             web.CoreWebView2.PostWebMessageAsJson(json.dumps(dict(name=name,data=data),ensure_ascii=False))
 
     if TEST:
@@ -207,12 +280,16 @@ def host():
     login_item = add_item("login","登录默认账号",tray_login)
     logout_item = add_item("logout","注销下线",lambda:model.action("logout"))
     settings_item = add_item("settings","设置",lambda:open_page("settings"))
+    ball_item = add_item("floating","关闭悬浮球",toggle_meter)
     menu.AddDivider()
     add_item("exit","退出客户端",exit_app)
     tray.ContextMenuStrip = menu
     tray.Text = "HNIU 校园网 · 正在启动"
     tray.Icon = icons["busy"]
     tray.MouseClick += lambda sender,e: restore() if e.Button == MouseButtons.Left else None
+    ball.OpenHome += lambda sender,e: open_page("home")
+    ball.PositionSaved += lambda sender,e: persist_meter(ball_position=[ball.Left,ball.Top])
+    ball.CloseRequested += toggle_meter
     form.FormClosing += close
 
     def resized(*args):
@@ -250,8 +327,15 @@ def host():
             if name == "ready":
                 state["ready"] = True
                 tray.Visible = not TEST
+            if name == "meterPreview":
+                show_meter(bool(data["floating"]),data["transparency"])
+                return
             if TEST and name == "exercise":
                 hide()
+                ball_item.PerformClick()
+                state["meter_checks"].append(not model.meter_visible and not store.prefs["floating"])
+                ball_item.PerformClick()
+                state["meter_checks"].append(model.meter_visible and store.prefs["floating"])
                 menu.Opacity = 0
                 menu.Show(form.Location)
                 opened = menu.Visible and settings_item.Bounds.Bottom <= menu.Height
@@ -259,9 +343,23 @@ def host():
                 state["test_tray"] = opened and form.Visible and model.visible
                 menu.Close()
                 return
+            if TEST and name == "verify-meter":
+                state["meter_checks"].append(ball.Transparency==data)
+                return
+            if TEST and name == "verify-theme":
+                dark=TrayMenu.ResolveDark(data)
+                state["theme_checks"].append(store.prefs["theme"]==data and state["dark"]==dark
+                        and ball.Dark==dark and (menu.BackColor.GetBrightness()<0.5)==dark
+                        and (form.BackColor.GetBrightness()<0.5)==dark
+                        and Profiles(base).prefs["theme"]==data)
+                return
             if TEST and name == "complete":
-                ok = bool(data.get("ok") and state["test_tray"] and len(store.accounts)==2)
-                result = dict(ok=ok, result=data, tray=state["test_tray"],accounts=len(store.accounts),
+                meter_ok = (state["meter_checks"]==[True]*4 and ball.Transparency==28
+                            and Profiles(base).prefs["transparency"]==28
+                            and ball.Upload!="—" and ball.Download!="—")
+                theme_ok=state["theme_checks"]==[True]*3
+                ok = bool(data.get("ok") and state["test_tray"] and meter_ok and theme_ok and len(store.accounts)==2)
+                result = dict(ok=ok, result=data, tray=state["test_tray"],meter=meter_ok,theme=theme_ok,accounts=len(store.accounts),
                               runtime=str(web.CoreWebView2.Environment.BrowserVersionString))
                 REPORT.write_text(json.dumps(result,ensure_ascii=False),encoding="utf-8")
                 state["passed"] = ok
@@ -303,10 +401,11 @@ def host():
         core.NewWindowRequested += popup
         if TEST and sys.stdout:
             core.NavigationCompleted += lambda s,e: print("loaded",e.IsSuccess,e.WebErrorStatus,flush=True)
-        core.NavigateToString(document(TEST))
+        core.NavigateToString(document(TEST,state["dark"]))
 
     def shown(*args):
         try:
+            sync_theme()
             web.EnsureCoreWebView2Async(None)
         except Exception:
             fail(traceback.format_exc() if TEST else "无法加载界面，请检查 WebView2 运行时。")
@@ -321,8 +420,10 @@ def host():
             if wake and wake.WaitOne(0):
                 restore()
             if state["ready"]:
+                if store.prefs["theme"]=="system" and time.monotonic()>=state["next_theme"] and sync_theme():
+                    send("palette",state["dark"])
                 model.tick()
-                desired = 750 if model.eco and not model.job else 160
+                desired = 750 if not model.monitoring and not model.job else 160
                 if timer.Interval != desired:
                     timer.Interval = desired
             if (TEST or not state["ready"]) and time.monotonic()-state["start"]>32:
@@ -336,6 +437,7 @@ def host():
     finally:
         timer.Dispose()
         tray.Dispose()
+        ball.Dispose()
         menu.Dispose()
         for icon in icons.values():
             icon.Dispose()

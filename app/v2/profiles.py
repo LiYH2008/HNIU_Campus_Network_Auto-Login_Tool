@@ -11,7 +11,8 @@ import portal
 
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 ENTRY = "HNIU校园网认证客户端"
-BASE = dict(auto=False, interval=0, tray=True, eco=True, scale="auto", theme="system")
+BASE = dict(auto=False, interval=0, tray=True, eco=True, scale="auto", theme="system",
+            floating=True, transparency=6, ball_position=None)
 PROVIDERS = dict(portal.CARRIERS)
 
 
@@ -76,7 +77,13 @@ class Profiles:
                 data = json.loads(portal.dpapi_unprotect(self.path.read_bytes()))
                 if data.get("version") != 2:
                     raise ValueError()
-                self.prefs.update({k: data["prefs"][k] for k in BASE})
+                # Older v2 profiles have no desktop meter fields.
+                self.prefs.update({k: data["prefs"].get(k,v) for k,v in BASE.items()})
+                if type(self.prefs["transparency"]) is not int or not 0 <= self.prefs["transparency"] <= 80:
+                    self.prefs["transparency"] = BASE["transparency"]
+                pos = self.prefs["ball_position"]
+                if not (isinstance(pos,list) and len(pos)==2 and all(type(n) is int and abs(n)<100000 for n in pos)):
+                    self.prefs["ball_position"] = None
                 self.accounts = data["accounts"]
                 for row in self.accounts:
                     if not all(isinstance(row[k], str) and row[k] for k in ("id","user","password","provider")):
@@ -163,6 +170,10 @@ class Profiles:
             raise ValueError("请检查重连间隔或缩放比例。")
         prefs.update(auto=bool(active and data["auto"]), interval=data["interval"] if active else 0,
                      scale=data["scale"], tray=bool(data["tray"]), eco=bool(data["eco"]))
+        transparency = data.get("transparency", prefs["transparency"])
+        if type(transparency) is not int or not 0 <= transparency <= 80:
+            raise ValueError("透明度应在 0% 到 80% 之间。")
+        prefs.update(floating=bool(data.get("floating",prefs["floating"])),transparency=transparency)
         self.commit(rows, active, prefs, bool(data["boot"]))
 
     def remove(self, key):

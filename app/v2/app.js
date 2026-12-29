@@ -16,23 +16,28 @@ function toast(text){
  clearTimeout(notice);put("flash",text);
  notice=setTimeout(()=>put("flash",""),4500);
 }
-function ask(question,explain,fn){
+function ask(question,explain,fn,action="确定",danger=false){
  if(el("confirm").open)return;
  put("question",question);put("explain",explain);
+ put("yes",action);el("confirm").dataset.danger=String(danger);
  confirmAction=fn;el("confirm").showModal();
 }
-el("no").onclick=()=>el("confirm").close();
-el("yes").onclick=()=>{el("confirm").close();confirmAction?.()};
+el("no").onclick=()=>{confirmAction=null;el("confirm").close()};
+el("confirm").oncancel=()=>{confirmAction=null};
+el("yes").onclick=()=>{const fn=confirmAction;confirmAction=null;el("confirm").close();fn?.()};
 function appearance(){
- const mode=cfg.prefs.theme;
- const dark=mode==="system"?media.matches:mode==="dark";
- document.documentElement.style.colorScheme=dark?"dark":"light";
- root.style.setProperty("--skyline",dark?".68":"1");
+ const mode=cfg.prefs.theme||"system";
+ const dark=mode==="system"?(cfg.dark??media.matches):mode==="dark";
+ document.documentElement.dataset.skin=dark?"dark":"light";
  show("sun",dark);show("moon",!dark);
  el("theme").title=dark?"切换浅色":"切换深色";
+ el("theme").setAttribute("aria-label",el("theme").title);
+ root.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
 }
-media.addEventListener("change",appearance);
-el("theme").onclick=()=>post("theme",document.documentElement.style.colorScheme==="dark"?"light":"dark");
+el("theme").onclick=()=>post("theme",document.documentElement.dataset.skin==="dark"?"light":"dark");
+root.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
+ if(cfg.prefs.theme!==b.dataset.mode)post("theme",b.dataset.mode);
+});
 
 function options(key,empty,value){
  const select=el(key);
@@ -53,7 +58,9 @@ function fillLogin(id){
  show("formerr",false);
 }
 function hidePassword(){
- el("showPass").checked=false;
+ el("showPass").setAttribute("aria-pressed","false");
+ el("showPass").setAttribute("aria-label","显示密码");
+ el("showPass").title="显示密码";
  el("password").type="password";
 }
 function passwordHint(){
@@ -63,11 +70,27 @@ function passwordHint(){
  return !!same;
 }
 el("picker").onchange=()=>{fillLogin(el("picker").value);editing=true};
-el("showPass").onchange=()=>el("password").type=el("showPass").checked?"text":"password";
+el("showPass").onclick=()=>{
+ if(el("password").type==="text"){hidePassword();return}
+ el("password").type="text";
+ el("showPass").setAttribute("aria-pressed","true");
+ el("showPass").setAttribute("aria-label","隐藏密码");
+ el("showPass").title="隐藏密码";
+};
 root.querySelector(".hn-form").oninput=()=>{editing=true;passwordHint();show("formerr",false)};
 el("rememberLogin").onchange=()=>{if(!el("rememberLogin").checked)el("autoLogin").checked=false};
 el("autoLogin").onchange=()=>{if(el("autoLogin").checked)el("rememberLogin").checked=true};
 
+function meterDraft(preview){
+ const floating=el("floating").checked,transparency=Number(el("transparency").value);
+ put("fadeValue",transparency+"%");
+ el("transparency").disabled=!floating;
+ if(preview)post("meterPreview",{floating,transparency});
+}
+el("floating").onchange=el("transparency").oninput=()=>{
+ meterDraft(true);
+ syncDraft();
+};
 function syncDraft(changed=true){
  const has=!!el("active").value,remember=has&&el("remember").checked;
  if(!remember){el("auto").checked=false;el("interval").value="0"}
@@ -81,8 +104,10 @@ function syncDraft(changed=true){
 }
 function loadDraft(){
  options("active","不使用默认账号",cfg.active);
- put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0":"登录 Windows 后打开客户端");
- for(const k of ["auto","boot","tray","eco"])el(k).checked=cfg.prefs[k];
+ put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.3":"登录 Windows 后打开客户端");
+ for(const k of ["auto","boot","tray","eco","floating"])el(k).checked=cfg.prefs[k];
+ el("transparency").value=cfg.prefs.transparency;
+ meterDraft(page==="settings"&&dirty);
  el("remember").checked=!!cfg.active;
  el("scale").value=cfg.prefs.scale;el("interval").value=String(cfg.prefs.interval);
  dirty=false;syncDraft(false);
@@ -95,26 +120,27 @@ for(const key of ["remember","auto","tray","eco","boot","interval","scale","acti
 }
 el("save").onclick=()=>{
  const data={active:el("active").value,scale:el("scale").value,interval:Number(el("interval").value)};
- for(const k of ["auto","boot","tray","eco","remember"])data[k]=el(k).checked;
- if(data.active&&!data.remember)ask("移除所选账号？","保存后将从 v2.0 删除该账号的凭据，并关闭自动登录与重连。",()=>post("save",data));
+ for(const k of ["auto","boot","tray","eco","remember","floating"])data[k]=el(k).checked;
+ data.transparency=Number(el("transparency").value);
+ if(data.active&&!data.remember)ask("移除所选账号？","保存后将删除本机保存的账号和密码，并关闭自动登录与重连。",()=>post("save",data),"移除并保存",true);
  else post("save",data);
 };
 el("remove").onclick=()=>{
  const id=el("active").value;
- if(id)ask("移除 "+el("active").selectedOptions[0].text+"？","立即删除 v2.0 中的凭据，不影响当前网络连接。尚未保存的设置将被重置。",()=>post("remove",id));
+ if(id)ask("移除 "+el("active").selectedOptions[0].text+"？","将删除本机保存的账号和密码，当前网络连接不受影响。"+(dirty?"未保存的设置将被放弃。":""),()=>post("remove",id),"移除账号",true);
 };
 el("cancel").onclick=()=>{loadDraft();nav("home")};
 el("addAccount").onclick=()=>{
  if(s.state==="online"){
   ask("切换登录账号？","需要注销当前会话。注销后可输入新账号，原有凭据继续保留。",()=>{
-   dirty=false;nav("home");fillLogin("");editing=true;post("logout");
-  });
+   loadDraft();nav("home");fillLogin("");editing=true;post("logout");
+  },"注销并切换");
  }else nav("home",true,()=>{fillLogin("");editing=true;el("user").focus()});
 };
 function nav(next,notify=true,after=null){
  if(!["home","settings","detail"].includes(next))return;
  if(page==="settings"&&dirty&&next!==page){
-  ask("放弃未保存的更改？","离开设置将保留上次保存的选项。",()=>{loadDraft();nav(next,notify,after)});
+  ask("放弃未保存的更改？","界面主题已单独保存，其他选项将恢复上次保存的值。",()=>{loadDraft();nav(next,notify,after)},"放弃更改",true);
   return;
  }
  if(next!==page&&next==="settings")loadDraft();
@@ -151,7 +177,7 @@ el("login").onclick=()=>{
  const saved=passwordHint();
  if(!data.password&&!saved){error("请填写认证密码。");el("password").focus();return}
  const submit=()=>{hidePassword();show("formerr",false);post("login",data)};
- if(saved&&!data.remember)ask("不再记住此账号？","登录成功后将移除此账号在 v2.0 中保存的凭据。",submit);
+ if(saved&&!data.remember)ask("不再记住此账号？","登录成功后将移除此账号已保存的凭据。",submit,"继续登录");
  else submit();
 };
 document.addEventListener("keydown",event=>{
@@ -201,7 +227,8 @@ function render(){
  const rejected=!online&&!missing&&s.paused==="rejected",out=!online&&s.paused==="logout";
  const limited=online&&!s.pending&&!s.latency,authBusy=["login","logout"].includes(s.busy);
  const prefs=cfg.prefs,session=s.session,card=s.card;
- const guard=!prefs.interval?"已关闭":s.paused?"已暂停":missing?"等待网关恢复":"每 "+prefs.interval+" 分钟";
+ const retry=s.retry?s.retry+" 秒后重试":"";
+ const guard=retry||(!prefs.interval?"已关闭":s.paused?"已暂停":missing?"等待网关恢复":"每 "+prefs.interval+" 分钟");
  root.dataset.tone=limited||missing||rejected?"warn":online?"ok":"idle";
  let title=checking?"正在检测校园网":missing?"认证网关无响应":online?(limited?"外网检测未通过":"已连接校园网"):
           rejected?"认证失败":out?"已注销":"等待登录";
@@ -213,7 +240,7 @@ function render(){
  show("logout",online);show("retry",limited||missing);
  const note=online?(s.paused?"自动重连已暂停":s.pending&&!s.latency?"正在检测外网…":limited?"校园网已认证":"外网检测通过"):
           out||rejected?"自动重连已暂停":missing?"已暂停自动认证":s.busy?"正在检测…":"";
- put("note",note);el("note").parentElement.hidden=!online&&!missing&&!note;
+ put("note",retry?"自动重连失败，"+retry:note);el("note").parentElement.hidden=!online&&!missing&&!note&&!retry;
  show("auth",!online);show("speeds",online);show("facts",online);show("check",!online);
  put("factsTitle",online?"本次连接":"连接检查");
  show("help",!!s.note&&(!online||!!s.paused));put("help",s.note||"");
@@ -233,6 +260,8 @@ function render(){
  put("mac",!card.mac?unknown:reveal?card.mac.match(/.{1,2}/g).join(":"):card.mac.slice(0,2)+":••:••:••:••:"+card.mac.slice(-2));
  put("v6",!session.v6?unknown:reveal?session.v6:session.v6.split(":")[0]+":••••");
  put("adapter",card.name||unknown);put("vlan",session.vlan);
+ put("sourceName",card.name||"本机网卡");
+ el("sourceName").title=card.name||"本机网卡";
  put("vlans",(session.subVlan??"—")+" / "+(session.nativeVlan??"—"));
  put("port",(session.port??"—")+" / "+(session.group??"—"));
  put("devices",session.devices);put("balance",session.balance==null?unknown:(session.balance/100).toFixed(2)+" 元");
@@ -276,6 +305,11 @@ window.chrome.webview.addEventListener("message",event=>{
    if(data.source==="remove")put("saveStatus","账号已移除");
   }
   render();
+ }else if(name==="palette"){
+  cfg.dark=data;appearance();
+ }else if(name==="meterToggle"){
+  cfg.prefs.floating=el("floating").checked=data;
+  meterDraft(page==="settings"&&dirty);
  }else if(name==="status"){
   s=data;
   if(s.state==="online"&&!previouslyOnline){hidePassword();el("password").value=""}

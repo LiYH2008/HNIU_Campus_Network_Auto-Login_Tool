@@ -45,6 +45,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.c.state,"online")
         self.jobs.clear()
         self.c.testing_link=False
+        self.c.sampling=False
         self.c.next_sample=self.c.next_ext=1e6
 
     def test_startup_waits_and_skips_online(self):
@@ -120,6 +121,101 @@ class Checks(unittest.TestCase):
             self.assertEqual((self.c.state,self.c.job),("unknown",None))
             self.assertFalse(self.jobs)
 
+    def fail_reconnect(self):
+        self.assertEqual(self.c.job,"probe")
+        self.finish()
+        self.assertEqual(self.c.job,"login")
+        self.finish(error=ConnectionError())
+        self.assertEqual(self.c.job,"probe")
+        self.finish()
+        self.assertFalse(self.jobs)
+
+    def test_backoff_ladder_and_limit(self):
+        for minutes in (1,5,10):
+            self.store.prefs["interval"]=minutes
+            self.c.reset_retry()
+            self.c.visibility(False)
+            self.c.probe("guard")
+            for delay in (5,10,20,40,80,minutes*60,minutes*60):
+                self.fail_reconnect()
+                wait=min(delay,minutes*60)
+                self.assertEqual(self.c.remaining(),wait)
+                self.time+=wait-1
+                self.c.tick()
+                self.assertFalse(self.jobs)
+                self.assertEqual(self.log[-1][1]["retry"],1)
+                self.time+=1
+                self.c.tick()
+                self.assertEqual(len(self.jobs),1)
+            self.finish()
+            self.finish()
+            self.assertEqual(self.c.failures,0)
+            self.io.online=False
+            self.c.confirm_after=0
+
+    def test_manual_login_interrupts_backoff(self):
+        self.c.probe("guard")
+        self.fail_reconnect()
+        self.c.login(self.draft)
+        self.assertEqual(self.c.remaining(),0)
+        self.finish()
+        self.finish()
+        self.assertTrue(self.io.online)
+        self.assertEqual(self.c.failures,0)
+        self.assertEqual(self.c.next_guard,self.time+60)
+
+    def test_timeout_checks_server_before_retry(self):
+        self.c.probe("guard")
+        self.finish()
+        self.time+=16
+        self.c.tick()
+        self.assertEqual(self.c.probe_reason,"recover")
+        self.finish(0,dict(result=1))
+        self.finish()
+        self.assertEqual(self.c.remaining(),5)
+        self.time+=5
+        self.c.tick()
+        self.io.online=True
+        self.finish()
+        self.assertEqual(self.c.state,"online")
+        self.assertEqual(self.c.failures,0)
+        self.assertIsNone(self.c.job)
+
+    def test_no_credentials_when_gateway_unreachable(self):
+        self.c.probe("guard")
+        self.fail_reconnect()
+        self.time+=5
+        self.c.tick()
+        self.finish(error=TimeoutError())
+        self.assertEqual(self.c.remaining(),10)
+        self.assertFalse(self.jobs)
+        self.c.signature=()
+        self.c.inspect_link()
+        self.finish()
+        self.assertEqual(self.c.failures,0)
+        self.assertEqual(self.c.probe_reason,"network")
+
+    def test_rejected_retry_cancels_plan(self):
+        self.c.probe("guard")
+        self.fail_reconnect()
+        self.time+=5
+        self.c.tick()
+        self.finish()
+        self.finish(error=portal.Rejected())
+        self.assertEqual(self.c.paused,"rejected")
+        self.assertEqual(self.c.failures,0)
+        self.assertEqual(self.c.remaining(),0)
+
+    def test_disable_guard_during_backoff(self):
+        self.c.probe("guard")
+        self.fail_reconnect()
+        self.c.action("save",dict(self.store.prefs,interval=0,boot=False,
+                                  active=self.store.active,remember=True))
+        self.time+=6
+        self.c.tick()
+        self.assertFalse(self.jobs)
+        self.assertEqual(self.c.remaining(),0)
+
     def test_guard_works_while_hidden_after_diagnostics(self):
         self.online()
         self.c.probe("diagnose")
@@ -135,6 +231,48 @@ class Checks(unittest.TestCase):
         self.finish()
         self.assertTrue(self.io.online)
         self.assertEqual(self.jobs,[])
+
+    def test_meter_keeps_sampling_when_hidden_and_stops_on_close(self):
+        self.online()
+        self.c.page="settings"
+        self.c.meter(True)
+        self.c.visibility(False)
+        self.assertTrue(self.c.eco)
+        self.c.tick()
+        self.finish()
+        self.time+=1
+        self.c.tick()
+        self.finish()
+        self.assertEqual(self.log[-1],("samples",[[0,100,200]]))
+        self.c.meter(False)
+        self.time+=2
+        self.c.tick()
+        self.assertFalse(self.jobs)
+        self.assertFalse(self.c.history)
+
+    def test_meter_legacy_defaults_and_persistence(self):
+        legacy=self.store.prefs.copy()
+        for key in ("floating","transparency","ball_position"):
+            legacy.pop(key)
+        self.store.commit(self.store.accounts,self.store.active,legacy)
+        store=Profiles(self.folder)
+        self.assertTrue(store.prefs["floating"])
+        self.assertEqual(store.credential()["password"],self.draft["password"])
+        store.settings(dict(store.prefs,active=store.active,remember=True,boot=False,
+                            floating=False,transparency=45))
+        store.commit(store.accounts,store.active,dict(store.prefs,ball_position=[-720,80]))
+        updated=Profiles(self.folder)
+        self.assertEqual(updated.prefs["ball_position"],[-720,80])
+        self.assertFalse(updated.prefs["floating"])
+        self.assertEqual(updated.prefs["transparency"],45)
+
+    def test_meter_settings_preserve_retry_timer(self):
+        self.c.probe("guard")
+        self.fail_reconnect()
+        self.c.action("save",dict(self.store.prefs,active=self.store.active,remember=True,
+                                 boot=False,transparency=55))
+        self.assertEqual(self.c.remaining(),5)
+        self.assertEqual(self.store.prefs["transparency"],55)
 
     def test_details_update_overview_and_clear_old_samples(self):
         self.online()

@@ -70,23 +70,28 @@ namespace Hniu
             Invalidate(true);
         }
 
-        void SetAppearance()
+        public static bool ResolveDark(string mode)
         {
-            dark = theme == "dark";
-            if (theme == "system")
+            if (mode == "system")
             {
                 try {
                     var light = Registry.GetValue(
                         @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                         "AppsUseLightTheme", 1);
-                    dark = Convert.ToInt32(light ?? 1) == 0;
+                    return light is int && (int)light==0;
                 }
                 catch (System.Security.SecurityException) {}
                 catch (UnauthorizedAccessException) {}
                 catch (IOException) {}
             }
-            BackColor = C(0xffffff, 0x171d2b);
-            ForeColor = C(0x1b2343, 0xedf0ff);
+            return mode == "dark";
+        }
+
+        void SetAppearance()
+        {
+            dark = ResolveDark(theme);
+            BackColor = C(0xffffff, 0x171f32);
+            ForeColor = C(0x192445, 0xf1f4ff);
         }
 
         Color C(int light, int nightColor)
@@ -144,7 +149,7 @@ namespace Hniu
             catch (DllNotFoundException) {}
             catch (EntryPointNotFoundException) {}
             var area = Screen.FromPoint(anchor).WorkingArea;
-            Measure(Math.Min(factor, Math.Min((area.Width - 16)/260f, (area.Height - 16)/306f)));
+            Measure(Math.Min(factor, Math.Min((area.Width - 16)/260f, (area.Height - 16)/345f)));
             base.OnOpening(e);
         }
 
@@ -250,7 +255,7 @@ namespace Hniu
                 g.FillEllipse(halo,Px(20),Px(50),Px(13),Px(13));
             using (var b = new SolidBrush(dot))
                 g.FillEllipse(b,Px(23),Px(53),Px(7),Px(7));
-            Label(g, status, C(0x44506f,0xd5dcff), 38,46,128,21,12);
+            Label(g, status, C(0x384565,0xe0e6ff), 38,46,128,21,12);
         }
 
         void DrawRow(Graphics g, Row row)
@@ -265,7 +270,7 @@ namespace Hniu
             if (hot)
             {
                 using (var shape=Rounded(0,0,row.Width,row.Height,Px(9)))
-                using (var bg=new SolidBrush(quit ? C(0xfff0f3,0x3a2232) : C(0xefedff,0x2b2c54)))
+                    using (var bg=new SolidBrush(quit ? C(0xfff0f3,0x41253b) : C(0xefedff,0x30335d)))
                     g.FillPath(bg,shape);
             }
             Label(g,row.Text,text,42,0,138,38,14);
@@ -296,6 +301,11 @@ namespace Hniu
                         g.DrawLines(pen,row.Name=="logout" ?
                             new[]{new Point(6,6),new Point(2,10),new Point(6,14)} :
                             new[]{new Point(8,6),new Point(12,10),new Point(8,14)});
+                        break;
+                    case "floating":
+                        using (var capsule=Rounded(1,4,18,12,6)) g.DrawPath(pen,capsule);
+                        g.DrawEllipse(pen,5,8,4,4);
+                        g.DrawLine(pen,12,9,15,9); g.DrawLine(pen,12,12,14,12);
                         break;
                     case "settings":
                         g.DrawLine(pen,2,6,5,6); g.DrawLine(pen,10,6,18,6);

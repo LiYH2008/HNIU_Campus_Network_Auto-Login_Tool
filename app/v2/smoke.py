@@ -66,10 +66,28 @@ SCRIPT = r"""
   await delay(250);
   post("exercise",null);
   await expect("restore",()=>!document.querySelector('[data-page="settings"]').hidden);
+  await expect("meter-toggle",()=>el("floating").checked);
+  el("transparency").value="43";
+  el("transparency").dispatchEvent(new Event("input"));
+  await expect("meter-preview",()=>el("fadeValue").textContent==="43%");
+  for (const mode of ["light","dark","system"]){
+   const btn=document.querySelector('[data-mode="'+mode+'"]');
+   btn.click();
+   await expect(mode,()=>btn.getAttribute("aria-pressed")==="true"&&
+        (mode==="system"||document.documentElement.dataset.skin===mode)&&el("fadeValue").textContent==="43%");
+   post("verify-theme",mode);
+  }
+  post("verify-meter",43);
+  el("cancel").click();
+  post("verify-meter",6);
+  nav("settings");
+  el("transparency").value="28";
+  el("transparency").dispatchEvent(new Event("input"));
   el("interval").value="5";
   el("scale").value="1.25";
   el("save").click();
   await expect("preferences",()=>el("saveStatus").textContent==="设置已保存");
+  await expect("meter-saved",()=>el("transparency").value==="28");
   nav("home");
   await expect("guard",()=>el("guard").textContent==="每 5 分钟");
   await expect("samples",()=>el("down").textContent==="100"||Number(el("down").textContent)>0);

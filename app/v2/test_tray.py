@@ -15,13 +15,13 @@ from System.Drawing import Bitmap, Point, Rectangle, Size, Graphics, Color
 from System.Drawing.Imaging import ImageFormat
 from System.Reflection import BindingFlags
 from System.Windows.Forms import Application, Keys
-from Hniu import TrayMenu
+from Hniu import TrayMenu, FloatingBall
 
 
 def make_menu():
     menu = TrayMenu(str(ROOT / "icons"))
     for key, label in (("open","打开客户端"),("login","登录默认账号"),("logout","注销下线"),
-                       ("settings","设置"),("exit","退出客户端")):
+                       ("settings","设置"),("floating","关闭悬浮球"),("exit","退出客户端")):
         if key == "exit":
             menu.AddDivider()
         menu.AddAction(key,label)
@@ -78,6 +78,78 @@ class TrayTests(unittest.TestCase):
                     size=Size(520,598)
                     pos=TrayMenu.Placement(rect,Point(x,y),size,12)
                     self.assertTrue(rect.Contains(Rectangle(pos,size)))
+
+    def test_meter_rate_and_transparency(self):
+        ball=FloatingBall()
+        self.addCleanup(ball.Dispose)
+        ball.SetReading("ok","已连接",2097152.0,512.0)
+        self.assertEqual(ball.Download,"2.00 MB/s")
+        self.assertEqual(ball.Upload,"512 B/s")
+        self.assertEqual(ball.Rate(-1.0),"—")
+        self.assertEqual(ball.Rate(0.0),"0 B/s")
+        ball.SetTransparency(200)
+        self.assertEqual(ball.Transparency,80)
+        for factor in (1,1.25,1.5,2):
+            shot=ball.Snapshot(Single(factor))
+            self.assertEqual(shot.GetPixel(0,0).A,0)
+            self.assertEqual(shot.GetPixel(shot.Width//2,shot.Height//2).A,255)
+            shot.Dispose()
+
+    def test_meter_light_and_dark_keep_data_and_opacity(self):
+        ball=FloatingBall()
+        self.addCleanup(ball.Dispose)
+        ball.SetTransparency(37)
+        for kind,caption in (("ok","已连接"),("idle","未登录"),("busy","检测中"),("warn","外网异常")):
+            ball.SetReading(kind,caption,2097152.0,512.0)
+            for dark in (False,True,False):
+                ball.SetDark(dark)
+                shot=ball.Snapshot(Single(2))
+                try:
+                    self.assertEqual(shot.GetPixel(230,66).GetBrightness()<0.5,dark)
+                    self.assertEqual(shot.GetPixel(0,0).A,0)
+                    self.assertEqual(ball.Transparency,37)
+                    self.assertEqual(ball.Status,caption)
+                    self.assertEqual(ball.Download,"2.00 MB/s")
+                    self.assertEqual(ball.Upload,"512 B/s")
+                finally:
+                    shot.Dispose()
+
+    def test_explicit_palette_is_independent_of_desktop(self):
+        self.assertTrue(TrayMenu.ResolveDark("dark"))
+        self.assertFalse(TrayMenu.ResolveDark("light"))
+        self.assertIsInstance(TrayMenu.ResolveDark("system"),bool)
+
+    def test_meter_mouse_and_shared_menu(self):
+        ball=FloatingBall()
+        self.addCleanup(ball.Dispose)
+        ball.ContextMenuStrip=self.menu
+        self.menu.Opacity=0
+        ball.SetTransparency(80)
+        ball.Place(300,250,True)
+        events=[]
+        ball.OpenHome+=lambda s,e:events.append("home")
+        ball.PositionSaved+=lambda s,e:events.append("move")
+        ball.Show()
+        Application.DoEvents()
+        handle=ctypes.c_void_p(ball.Handle.ToInt64())
+        def mouse(msg,button,x=50,y=40):
+            ctypes.windll.user32.SendMessageW(handle,msg,button,(y<<16)+x)
+        mouse(0x201,1)
+        mouse(0x202,0)
+        self.assertEqual(events,["home"])
+        start=ball.Location
+        mouse(0x201,1)
+        mouse(0x200,1,80,60)
+        mouse(0x202,0)
+        self.assertNotEqual(start,ball.Location)
+        self.assertEqual(events,["home","move"])
+        mouse(0x204,2)
+        mouse(0x205,0)
+        Application.DoEvents()
+        self.assertTrue(self.menu.Visible)
+        self.assertEqual(self.menu.Items[5].Name,"floating")
+        self.menu.Close()
+        ball.Hide()
 
     def test_click_and_escape_dismiss(self):
         menu=self.menu
