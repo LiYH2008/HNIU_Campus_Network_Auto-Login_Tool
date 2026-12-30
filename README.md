@@ -2,9 +2,11 @@
 
 湖南信息职业技术学院校园网 Windows 客户端。使用自己的校园网账号登录、查看连接状态和实时网速，掉线时可自动重连。
 
-**[下载 v2.0.4 单文件 EXE](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.4/HNIU.By.LiYH.v2.0.4.exe)** · [更新记录](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v2.0.4) · [使用与构建说明](app/v2/README.md) · [反馈问题](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues)
+**[下载 v2.0.5 单文件 EXE](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.5/HNIU.By.LiYH.v2.0.5.exe)** · [更新记录](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v2.0.5) · [使用与构建说明](app/v2/README.md) · [反馈问题](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues)
 
-本版修正了在线时长和上传、下载方向。网络详情展示认证服务器统计及读取时间，首页和悬浮球继续使用 Windows 网卡实时网速。
+**v2.0.5 新增更新提醒。** 发现新版时，客户端会弹窗显示 GitHub 更新日志。点击“去更新”可用默认浏览器打开下载页。关闭弹窗后，仍可点击右上角的“发现新版本”再次查看。
+
+使用旧版的用户请先从上方链接手动下载 v2.0.5。
 
 ## 版本与维护
 
@@ -24,20 +26,21 @@
 3. 输入学号或工号、密码，选择运营商，点击登录。勾选记住账号和密码后，可设置默认账号、自动登录和重连间隔。
 4. 遇到连接问题时，打开“网络详情”运行“一键网络诊断”，查看网卡、代理、认证网关和外网检测结果。
 
-## v2.0.4 界面与功能
+## 界面与功能
 
 | 浅色 | 深色 |
 | --- | --- |
 | ![浅色首页](app/v2/preview/home-light.png) | ![深色首页](app/v2/preview/home-dark.png) |
 | ![浅色设置](app/v2/preview/settings-light.png) | ![深色设置](app/v2/preview/settings-dark.png) |
 
+- **网络统计**　网络详情显示认证服务器统计及读取时间，数据可能延迟更新。首页和悬浮球显示 Windows 网卡实时网速。
 - **主题**　设置页可选跟随系统、浅色、深色。首页、详情、弹窗、悬浮球和托盘菜单同步切换。
 - **悬浮球**　左侧显示认证状态，右侧显示实时上传和下载速度。单击打开首页，拖动调整位置，右键可关闭。透明度可调，关闭后可从托盘重新开启。
 - **断线重连**　可选关闭或每 1、5、10 分钟检查。临时失败时逐步延长重试间隔，手动登录可跳过等待。主动注销或认证被拒后暂停自动重试。
 
 ![悬浮球与托盘菜单](app/v2/theme-preview.png)
 
-预览使用模拟数据。已通过 33 项离线测试和单文件 EXE 自检，尚未使用真实校园网账号验证本次发布。凭据通过 Windows DPAPI 保存在本机，认证沿用校园网门户的 HTTP 接口。请遵守校园网络使用规范。
+预览使用模拟数据。已通过 39 项离线测试和单文件 EXE 自检，尚未使用真实校园网账号验证本次发布。凭据通过 Windows DPAPI 保存在本机，认证沿用校园网门户的 HTTP 接口。请遵守校园网络使用规范。
 
 ## 许可
 
