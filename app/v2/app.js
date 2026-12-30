@@ -22,6 +22,17 @@ function ask(question,explain,fn,action="确定",danger=false){
  put("yes",action);el("confirm").dataset.danger=String(danger);
  confirmAction=fn;el("confirm").showModal();
 }
+function openRelease(){
+ if(el("confirm").open){
+  el("confirm").addEventListener("close",openRelease,{once:true});
+  return;
+ }
+ el("release").showModal();
+ el("notes").scrollTop=0;
+}
+el("newVersion").onclick=openRelease;
+el("dismiss").onclick=()=>el("release").close();
+el("upgrade").onclick=()=>{el("release").close();post("openRelease")};
 el("no").onclick=()=>{confirmAction=null;el("confirm").close()};
 el("confirm").oncancel=()=>{confirmAction=null};
 el("yes").onclick=()=>{const fn=confirmAction;confirmAction=null;el("confirm").close();fn?.()};
@@ -104,7 +115,7 @@ function syncDraft(changed=true){
 }
 function loadDraft(){
  options("active","不使用默认账号",cfg.active);
- put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.4":"登录 Windows 后打开客户端");
+ put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.5":"登录 Windows 后打开客户端");
  for(const k of ["auto","boot","tray","eco","floating"])el(k).checked=cfg.prefs[k];
  el("transparency").value=cfg.prefs.transparency;
  meterDraft(page==="settings"&&dirty);
@@ -181,7 +192,7 @@ el("login").onclick=()=>{
  else submit();
 };
 document.addEventListener("keydown",event=>{
- if(el("confirm").open||event.target.tagName==="SELECT")return;
+ if(el("release").open||el("confirm").open||event.target.tagName==="SELECT")return;
  if(event.key==="Escape"&&page!=="home"){
   if(page==="settings")loadDraft();
   nav("home");
@@ -296,6 +307,13 @@ function render(){
 }
 window.chrome.webview.addEventListener("message",event=>{
  const {name,data}=event.data;
+ if(name==="update"){
+  put("releaseTitle","发现新版本 "+data.version);
+  put("notes",data.notes);
+  show("newVersion",true);
+  openRelease();
+  return;
+ }
  if(name==="configuration"){
   const old=cfg.active;cfg=data;appearance();
   show("warning",!!cfg.warning);put("warning",cfg.warning);

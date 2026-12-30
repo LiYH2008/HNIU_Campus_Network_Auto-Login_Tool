@@ -93,6 +93,14 @@ SCRIPT = r"""
   nav("home");
   await expect("guard",()=>el("guard").textContent==="每 5 分钟");
   await expect("samples",()=>el("down").textContent==="100"||Number(el("down").textContent)>0);
+  post("simulate-update");
+  await expect("release",()=>el("release").open&&el("notes").textContent==="<b>日志</b>"&&!el("notes").children.length);
+  el("dismiss").click();
+  await expect("dismiss",()=>!el("release").open&&!el("newVersion").hidden);
+  el("newVersion").click();
+  await expect("reopen",()=>el("release").open);
+  el("upgrade").click();
+  await expect("upgrade",()=>!el("release").open);
   post("complete",{ok:true,tests});
  }catch(e){post("complete",{ok:false,tests,error:String(e)})}
 })();

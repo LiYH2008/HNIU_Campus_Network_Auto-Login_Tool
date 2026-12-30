@@ -9,12 +9,13 @@ import time
 import traceback
 
 from controller import Controller
+import updates
 from profiles import Profiles
 
 ROOT = Path(__file__).resolve().parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "HNIUClient" / "v2"
 TEST = "--self-test" in sys.argv
-TITLE = "HNIU 校园网认证客户端  v2.0.4"
+TITLE = "HNIU 校园网认证客户端  v" + updates.VERSION
 REPORT = Path(tempfile.gettempdir()) / "HNIU-v2-selftest.json"
 
 
@@ -327,8 +328,15 @@ def host():
             if name == "ready":
                 state["ready"] = True
                 tray.Visible = not TEST
+            if name == "openRelease":
+                if not TEST and update_found:
+                    os.startfile(updates.LATEST)
+                return
             if name == "meterPreview":
                 show_meter(bool(data["floating"]),data["transparency"])
+                return
+            if TEST and name == "simulate-update":
+                send("update", dict(version="v2.10.0", notes="<b>日志</b>"))
                 return
             if TEST and name == "exercise":
                 hide()
@@ -413,6 +421,27 @@ def host():
     web.WebMessageReceived += message
     form.Shown += shown
 
+    next_update = 0
+    update_found = False
+    was_online = False
+    checking_update = False
+
+    def update_done(result, error):
+        nonlocal checking_update, next_update, update_found
+        checking_update = False
+        next_update = time.monotonic() + (1800 if error else 21600)
+        if result:
+            update_found = True
+            send("update", result)
+
+    def poll_update():
+        nonlocal checking_update, was_online
+        online = model.state == "online"
+        if not checking_update and (time.monotonic() >= next_update or (online and not was_online)):
+            checking_update = True
+            model.post(updates.check_update, update_done)
+        was_online = online
+
     def tick(*args):
         if state["closing"]:
             return
@@ -423,6 +452,8 @@ def host():
                 if store.prefs["theme"]=="system" and time.monotonic()>=state["next_theme"] and sync_theme():
                     send("palette",state["dark"])
                 model.tick()
+                if not TEST and not update_found:
+                    poll_update()
                 desired = 750 if not model.monitoring and not model.job else 160
                 if timer.Interval != desired:
                     timer.Interval = desired
