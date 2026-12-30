@@ -14,7 +14,7 @@ class FakeNetwork:
     def probe(self, *args):
         return dict(cards=[self.card],selected=self.card,proxy=False,
                     status="online" if self.online else "offline",
-                    response=dict(result=int(self.online),uid=self.uid,oltime=25,actdf=5600,actuf=34))
+                    response=dict(result=int(self.online),uid=self.uid,actt=25,oltime=864060,actuf=5600,actdf=34))
 
     def authenticate(self, kind, card, creds, *args):
         self.online = kind=="login"
@@ -57,6 +57,8 @@ SCRIPT = r"""
   await login(1);
   el("diagnose").click();
   await expect("diagnostics",()=>!el("report").hidden&&el("checks").children.length>=4&&!el("again").disabled);
+  await expect("server-stats",()=>el("rx").textContent==="5.47 MB"&&el("tx").textContent==="34 KB"&&
+   el("duration").textContent.startsWith("00:00:2")&&el("updated").textContent.includes("认证服务器统计 · 更新于"));
   nav("home");
   el("logout").click();
   await expect("logout",()=>el("title").textContent==="已注销");

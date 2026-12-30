@@ -2,7 +2,9 @@
 
 湖南信息职业技术学院校园网 Windows 客户端。使用自己的校园网账号登录、查看连接状态和实时网速，掉线时可自动重连。
 
-**[下载 v2.0.3 单文件 EXE](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.3/HNIU.By.LiYH.v2.0.3.exe)** · [更新记录](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v2.0.3) · [使用与构建说明](app/v2/README.md) · [反馈问题](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues)
+**[下载 v2.0.4 单文件 EXE](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.4/HNIU.By.LiYH.v2.0.4.exe)** · [更新记录](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v2.0.4) · [使用与构建说明](app/v2/README.md) · [反馈问题](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues)
+
+本版修正了在线时长和上传、下载方向。网络详情展示认证服务器统计及读取时间，首页和悬浮球继续使用 Windows 网卡实时网速。
 
 ## 版本与维护
 
@@ -22,7 +24,7 @@
 3. 输入学号或工号、密码，选择运营商，点击登录。勾选记住账号和密码后，可设置默认账号、自动登录和重连间隔。
 4. 遇到连接问题时，打开“网络详情”运行“一键网络诊断”，查看网卡、代理、认证网关和外网检测结果。
 
-## v2.0.3 界面与功能
+## v2.0.4 界面与功能
 
 | 浅色 | 深色 |
 | --- | --- |

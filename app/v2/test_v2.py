@@ -341,7 +341,27 @@ class Checks(unittest.TestCase):
             self.assertIsNone(s["rx"])
             self.assertIsNone(s["balance"])
             self.assertIsNone(s["duration"])
-        self.assertEqual(network.session({"actdf":"0"})["rx"],0)
+        self.assertEqual(network.session({"actuf":"0"})["rx"],0)
+
+    def test_restore_server_session_after_restart(self):
+        self.io.online=True
+        self.c.action("ready")
+        data=self.io.probe()
+        data["response"].update(actt="12531",oltime=864060,actdf=69064,actuf=1024605,
+                                act6df=11,act6uf=77)
+        self.finish(result=data)
+        s=self.c.session
+        self.assertEqual((s["duration"],s["rx"],s["tx"]),(12531,1024605,69064))
+        self.assertEqual((s["rx6"],s["tx6"]),(77,11))
+        self.assertIsNotNone(s["stamp"])
+        self.assertIsNone(network.session({})["stamp"])
+        self.assertIsNone(network.session({"oltime":864060})["duration"])
+        self.assertEqual(network.session({"actt":0})["duration"],0)
+
+    def test_card_download_and_upload(self):
+        from types import SimpleNamespace
+        with patch("network.psutil.net_io_counters",return_value={"nic":SimpleNamespace(bytes_recv=753,bytes_sent=21)}):
+            self.assertEqual(network.counters({"name":"nic"}),(753,21))
 
     def test_no_submission_after_cancel(self):
         cancel=threading.Event()

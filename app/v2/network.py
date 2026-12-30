@@ -134,11 +134,14 @@ def session(data, previous=None):
             return str(ip)
         except ValueError:
             return ""
-    return dict(user=user, provider=carrier, duration=num("oltime"), rx=num("actdf"),
-                tx=num("actuf"), rx6=num("act6df"), tx6=num("act6uf"), balance=num("fee"),
+    # HNIU 网关的上下行以网关为视角，界面采用终端视角。计数单位为 KB。
+    # 登录成功后的临时会话没有服务器统计，等 chkstatus 确认后再标记时间。
+    return dict(user=user, provider=carrier, duration=num("actt"), rx=num("actuf"),
+                tx=num("actdf"), rx6=num("act6uf"), tx6=num("act6df"), balance=num("fee"),
                 vlan=num("vid"), wan=address("ss5"), v6=address("v6ip") or address("myv6ip"),
                 devices=num("ollm"), total=num("flow"), limit=num("olflow"), port=num("eport"),
-                group=num("gid"), subVlan=num("cvid"), nativeVlan=num("pvid"), stamp=time.time())
+                group=num("gid"), subVlan=num("cvid"), nativeVlan=num("pvid"),
+                stamp=time.time() if data else None)
 
 
 def diagnostics(info, latency, pending):

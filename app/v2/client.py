@@ -14,7 +14,7 @@ from profiles import Profiles
 ROOT = Path(__file__).resolve().parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "HNIUClient" / "v2"
 TEST = "--self-test" in sys.argv
-TITLE = "HNIU 校园网认证客户端  v2.0.3"
+TITLE = "HNIU 校园网认证客户端  v2.0.4"
 REPORT = Path(tempfile.gettempdir()) / "HNIU-v2-selftest.json"
 
 

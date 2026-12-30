@@ -104,7 +104,7 @@ function syncDraft(changed=true){
 }
 function loadDraft(){
  options("active","不使用默认账号",cfg.active);
- put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.3":"登录 Windows 后打开客户端");
+ put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.4":"登录 Windows 后打开客户端");
  for(const k of ["auto","boot","tray","eco","floating"])el(k).checked=cfg.prefs[k];
  el("transparency").value=cfg.prefs.transparency;
  meterDraft(page==="settings"&&dirty);
@@ -200,7 +200,7 @@ function formatKb(k){
 }
 function duration(){
  let value=unknown;
- if(s.state==="online"&&s.session.duration!=null){
+ if(s.state==="online"&&s.session.duration!=null&&s.session.stamp!=null){
   const n=s.session.duration+Math.max(0,Math.floor(Date.now()/1000-s.session.stamp));
   value=[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(i=>String(i).padStart(2,"0")).join(":");
  }
@@ -276,7 +276,10 @@ function render(){
  for(const [key,[text,tone]] of Object.entries(checks))for(const k of [key,"detail"+key]){
   put(k,text);el(k).className=tone;
  }
- put("updated",s.busy?"正在检测…":s.updated?"上次检测 "+s.updated:"");
+ const received=session.stamp==null?"":new Date(session.stamp*1000).toLocaleTimeString("zh-CN",{hour12:false});
+ const stats=received?"更新于 "+received:online?"等待更新":missing?"获取失败":checking?"读取中…":"暂无会话";
+ put("updated","认证服务器统计 · "+stats);
+ el("updated").title="显示本机最近成功读取本次会话统计的时间，服务器流量计数可能延迟。";
  put("last",s.updated?"上次检测 "+s.updated:"");
  put("finding",s.note||(limited?"认证正常，测试站点暂未响应。":""));
  show("report",s.diagnostics);
