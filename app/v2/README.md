@@ -1,6 +1,6 @@
-# HNIU 校园网客户端 v2.0.5
+# HNIU 校园网客户端 v2.0.6
 
-发布包为 [HNIU.By.LiYH.v2.0.5.exe](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.5/HNIU.By.LiYH.v2.0.5.exe)。作者 LiYH。请遵守校园网络使用规范。
+发布包为 [HNIU.By.LiYH.v2.0.6.exe](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.6/HNIU.By.LiYH.v2.0.6.exe)。作者 LiYH。请遵守校园网络使用规范。
 
 ## 开始使用
 
@@ -8,7 +8,9 @@
 
 [深色首页](preview/home-dark.png) · [浅色首页](preview/home-light.png) · [悬浮球与托盘](theme-preview.png) · [设置](preview/settings-dark.png)
 
-v2.0.5 默认开启桌面悬浮球。左边显示校园网认证状态，外网测试站点未响应时单独提示外网异常。右边紫色上箭头表示上传，青色下箭头表示下载，来自已选校园网卡的实时收发量。未认证、刚开始采样或没有可用读数时显示横线。
+首页云层缓缓移动，连接成功时状态灯扩散一次。切换页面时卡片依次淡入，网速曲线从左向右展开。弹窗打开时会轻微放大并淡入。关闭 Windows 动画效果后，这些动效也会停用。
+
+客户端默认开启桌面悬浮球。左边显示校园网认证状态，外网测试站点未响应时单独提示外网异常。右边紫色上箭头表示上传，青色下箭头表示下载，来自已选校园网卡的实时收发量。未认证、刚开始采样或没有可用读数时显示横线。
 
 - 单击悬浮球打开首页。按住左键拖动，松开后自动记住位置。
 - 右键悬浮球与托盘图标使用同一个菜单，选择“关闭悬浮球”只隐藏悬浮球。可从托盘菜单选择“开启悬浮球”恢复。
@@ -18,7 +20,7 @@ v2.0.5 默认开启桌面悬浮球。左边显示校园网认证状态，外网�
 
 v2.0.1 在守护开启时对自动登录的临时失败进行有限退避。先向网关核实结果，再依次等待 5、10、20、40、80 秒，第六次起恢复正常守护间隔，每次等待都不超过所选间隔。托盘和首页显示倒计时。网关未响应时只检测，明确拒绝认证时停止重试。手动登录可直接跳过等待，主动注销会暂停重连。
 
-1. 从系统托盘退出旧版，再启动新版，避免重复打开已运行的窗口。把 v2.0.5 的 EXE 放到希望长期保留的位置，双击即可使用，无须另装 Python。运行环境为 64 位 Windows 10 / 11、Microsoft Edge WebView2 运行时和 .NET Framework 4.8。
+1. 从系统托盘退出旧版，再启动新版，避免重复打开已运行的窗口。把 v2.0.6 的 EXE 放到希望长期保留的位置，双击即可使用，无须另装 Python。运行环境为 64 位 Windows 10 / 11、Microsoft Edge WebView2 运行时和 .NET Framework 4.8。
 2. 连接校园 Wi-Fi 或校园有线网络。初次启动会尝试读取同一 Windows 用户下的旧版配置。如果旧版已开启自动登录，确认处于校园网且未认证后会沿用该选项。已连接时直接显示网速和会话。
 3. 手动登录时填写学号、密码和运营商，按 Enter 或点击登录。已保存的密码留空即可沿用，输入新密码并成功登录才会替换。选择“使用其他账号”可以添加账号。若在在线状态下添加账号，先确认注销。
 4. 在设置中选择默认账号和重连间隔，再点击保存。重连间隔有关闭、1、5、10 分钟。手动注销后本次运行暂停自动重连，重新登录后恢复。启动自动登录与开机启动可以独立开关。若开机启动项指向旧版，勾选并保存后改用当前 EXE。
@@ -37,8 +39,8 @@ v2.0.1 在守护开启时对自动登录的临时失败进行有限退避。先�
 - 点击“一键网络诊断”查看网卡、代理、认证网关、登录状态及外网检测。网关无响应时只会检查网络，不提交账号。若有多张网卡、VPN 或代理，请核对路由。离开校园网后不会反复尝试密码。
 - 首页曲线取自已选网卡的本机收发字节数，包含该网卡的其他应用流量。外网指标为到百度的 TCP 建连耗时。外网检测未通过时不会据此注销或重复认证。
 - 在线时长取自认证服务器的 `actt`（秒），重新打开时读取当前会话，刷新之间按本机经过的时间递增。详情页的更新时间表示客户端成功读取会话数据的时刻。服务器可能分批更新流量，因此短时间内读数不变是正常的。未提供时显示未获取。账号和网络地址默认脱敏，进入“网络详情 → 高级信息”可临时展开。
-- v2.0.5 账号保存在 `%APPDATA%\HNIUClient\profile-v2.dat`，使用当前 Windows 用户的 DPAPI。旧版 `profile.dat` 和 `guard.dat` 不会被覆盖。移除 v2.0.5 的账号不会删除旧文件。认证继续使用原门户提供的 HTTP 接口，仅在学校网络使用。
-- 如果要切回 v1.3，请从托盘退出 v2.0.5，再运行旧包。若曾把开机启动切到 v2.0.5，请先在新版关闭开机启动，再在旧版重新设置。
+- v2.0.6 账号保存在 `%APPDATA%\HNIUClient\profile-v2.dat`，使用当前 Windows 用户的 DPAPI。旧版 `profile.dat` 和 `guard.dat` 不会被覆盖。移除 v2.0.6 的账号不会删除旧文件。认证继续使用原门户提供的 HTTP 接口，仅在学校网络使用。
+- 如果要切回 v1.3，请从托盘退出 v2.0.6，再运行旧包。若曾把开机启动切到 v2.0.6，请先在新版关闭开机启动，再在旧版重新设置。
 
 ## 本次验证
 
@@ -56,7 +58,7 @@ v2.0.1 在守护开启时对自动登录的临时失败进行有限退避。先�
 .\build.ps1
 & .\.env\Scripts\python.exe -m unittest -v test_v2
 & .\.env\Scripts\python.exe -m unittest -v test_tray test_updates
-$process = Start-Process -FilePath '..\dist\HNIU.By.LiYH.v2.0.5.exe' -ArgumentList '--self-test' -PassThru -WindowStyle Hidden -Wait
+$process = Start-Process -FilePath '..\dist\HNIU.By.LiYH.v2.0.6.exe' -ArgumentList '--self-test' -PassThru -WindowStyle Hidden -Wait
 $process.ExitCode
 Get-Content -LiteralPath (Join-Path $env:TEMP 'HNIU-v2-selftest.json')
 ```

@@ -2,11 +2,13 @@
 
 湖南信息职业技术学院校园网 Windows 客户端。使用自己的校园网账号登录、查看连接状态和实时网速，掉线时可自动重连。
 
-**[下载 v2.0.5 单文件 EXE](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.5/HNIU.By.LiYH.v2.0.5.exe)** · [更新记录](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v2.0.5) · [使用与构建说明](app/v2/README.md) · [反馈问题](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues)
+**[下载 v2.0.6 单文件 EXE](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/download/v2.0.6/HNIU.By.LiYH.v2.0.6.exe)** · [更新记录](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/tag/v2.0.6) · [使用与构建说明](app/v2/README.md) · [反馈问题](https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/issues)
 
-**v2.0.5 新增更新提醒。** 发现新版时，客户端会弹窗显示 GitHub 更新日志。点击“去更新”可用默认浏览器打开下载页。关闭弹窗后，仍可点击右上角的“发现新版本”再次查看。
+**v2.0.6 新增界面动效。** 首页云层缓缓移动，连接成功时状态灯扩散一次。切换页面时卡片依次淡入，网速曲线从左向右展开。关闭 Windows 动画效果后，这些动效也会停用。
 
-使用旧版的用户请先从上方链接手动下载 v2.0.5。
+从 v2.0.5 起，客户端会在发现新版时弹窗显示 GitHub 更新日志。点击“去更新”可用默认浏览器打开下载页。关闭弹窗后，仍可点击右上角的“发现新版本”再次查看。
+
+使用 v2.0.4 及更早版本的用户请先从上方链接手动下载 v2.0.6。
 
 ## 版本与维护
 

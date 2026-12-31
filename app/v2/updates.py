@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 import re
 from urllib.request import Request, urlopen
 
-VERSION = "2.0.5"
+VERSION = "2.0.6"
 RELEASES = "https://github.com/LiYH2008/HNIU_Campus_Network_Auto-Login_Tool/releases/"
 LATEST = RELEASES + "latest"
 

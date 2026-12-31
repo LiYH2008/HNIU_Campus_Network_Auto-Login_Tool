@@ -272,3 +272,47 @@ dialog[data-danger=true] .hn-primary{background:var(--danger);color:var(--panel)
  .hn-header:has(.hn-update:not([hidden])){grid-template-columns:auto 1fr auto}
  .hn-header:has(.hn-update:not([hidden])) .hn-nav{justify-self:center}
 }
+
+/* 只在元素显示或状态改变时播放，网速采样不重启动画。 */
+@keyframes hn-enter{
+ from{opacity:0;transform:translateY(8px)}
+}
+@keyframes hn-cloud{
+ from{transform:translateX(-32px)}
+}
+@keyframes hn-signal{
+ from{opacity:.55;transform:scale(1)}
+ to{opacity:0;transform:scale(3.8)}
+}
+@keyframes hn-reveal{
+ from{clip-path:inset(0 100% 0 0)}
+ to{clip-path:inset(0)}
+}
+@keyframes hn-dialog{
+ from{opacity:0;transform:translateY(10px) scale(.97)}
+}
+@keyframes hn-fade{
+ from{opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hn-page{--ease-out:cubic-bezier(.2,.75,.25,1)}
+ .hn-page > :not(.hn-split),.hn-split > .hn-panel,details[open] > :not(summary){
+  animation:hn-enter .24s var(--ease-out) backwards
+ }
+ .hn-split > .hn-panel{animation-delay:35ms}
+ .hn-split > .hn-panel:last-child{animation-delay:70ms}
+ .hn-meter,.manage,.savebar{animation-delay:95ms}
+ .clouds path{animation:hn-cloud 3.6s ease-out}
+ .clouds path:nth-child(2){animation-duration:4.5s}
+ .clouds path:last-child{animation-duration:2.5s}
+ .hn-dot{position:relative;transition:color .2s}
+ [data-tone=ok] .hn-dot::after{
+  content:"";position:absolute;inset:0;border:1px solid;border-radius:50%;
+  pointer-events:none;animation:hn-signal .85s ease-out forwards
+ }
+ .hn-graph{animation:hn-reveal .55s var(--ease-out) .12s backwards}
+ .hn-setting input{transition:background-color .16s}
+ .hn-nav [aria-current] svg,.hn-update,.hn-flash:not(:empty){animation:hn-enter .2s ease-out}
+ dialog[open]{animation:hn-dialog .2s cubic-bezier(.2,.8,.25,1)}
+ dialog[open]::backdrop{animation:hn-fade .16s ease-out}
+}

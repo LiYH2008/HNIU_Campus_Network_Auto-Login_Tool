@@ -115,7 +115,7 @@ function syncDraft(changed=true){
 }
 function loadDraft(){
  options("active","不使用默认账号",cfg.active);
- put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.5":"登录 Windows 后打开客户端");
+ put("bootNote",cfg.otherBoot?"当前指向其他版本，勾选并保存后改用 v2.0.6":"登录 Windows 后打开客户端");
  for(const k of ["auto","boot","tray","eco","floating"])el(k).checked=cfg.prefs[k];
  el("transparency").value=cfg.prefs.transparency;
  meterDraft(page==="settings"&&dirty);
